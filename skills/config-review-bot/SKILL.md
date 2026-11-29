@@ -33,7 +33,7 @@ The request names the mode: `audit [PR <n>]`, `set up`, or `update <change>`. A 
 6. Preserve explicit user decisions about scope, severity, presets, branches, and enforcement.
 7. Read the current official CodeRabbit documentation. Treat every default as dated and confirm it there.
 
-Done when: the effective configuration source is named as file, inherited, UI, or **unknown**, and the pull-request head and base are recorded when a pull request is in scope.
+Done when: the report names the effective configuration source as file, inherited, UI, or **unknown**. When a pull request is in scope, the report records its head SHA and base branch.
 
 ## Audit
 
@@ -79,7 +79,7 @@ A green status check is a different claim from a completed review. Verify review
 3. Change only the configuration that the user requested. A wholesale template is never the answer.
 4. Recheck the final diff against the explicit decisions of the user.
 
-An ordinary configuration request ends at the diff. Each of these actions needs an explicit user request: posting comments, triggering paid reviews, changing branch protection or rulesets, removing Copilot review configuration, installing services or CLIs, committing, and pushing.
+An ordinary configuration request ends at the diff. Get an explicit user request before you post comments, trigger paid reviews, or change branch protection or rulesets. Also get one before you remove Copilot review configuration, install services or CLIs, commit, or push. Run each approved action through its own workflow.
 
 Done when: the diff is shown, its validation verdict is stated, and every line traces to the request.
 

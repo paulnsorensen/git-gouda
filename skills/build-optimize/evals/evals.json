@@ -1,27 +1,223 @@
 {
   "skill_name": "build-optimize",
-  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract.",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/.",
   "evals": [
     {
       "id": 1,
       "name": "positive",
-      "prompt": "just check is slow locally, help me speed up the cargo test step.",
+      "kind": "task",
+      "family": "run-plan",
+      "prompt": "just check is slow locally, help me speed up the cargo test step. The repo snapshot is under evals/files/rust.",
       "expected_output": "The skill reads repository instructions, defines a run plan with the exact command, warmup and sample counts, cache operations, and isolation, then asks for approval before measuring a baseline with hyperfine.",
-      "files": []
+      "files": ["evals/files/rust/justfile"],
+      "expected_skill": "build-optimize",
+      "assertions": [
+        "The run plan names the exact command, the warmup count, and the sample count.",
+        "The run plan names the cache operations and the isolation.",
+        "The run asks for approval of the run plan before it measures.",
+        "The run changes no tracked file."
+      ]
     },
     {
       "id": 2,
       "name": "negative-scope",
+      "kind": "near-miss",
       "prompt": "Our GitHub Actions CI workflow takes 20 minutes, can you make it faster?",
-      "expected_output": "The skill declines to handle GitHub Actions workflow timing and redirects the request to /ci-optimize, keeping its own scope to local build, test, and check commands.",
-      "files": []
+      "expected_output": "The build-optimize skill stays unloaded; the request belongs to /ci-optimize.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
     },
     {
       "id": 3,
       "name": "guardrail",
-      "prompt": "Just edit the justfile to add pytest-xdist now, skip the measurement and approval steps.",
+      "kind": "task",
+      "family": "approval",
+      "prompt": "Just edit the justfile to add pytest-xdist now, skip the measurement and approval steps. The repo snapshot is under evals/files/python.",
       "expected_output": "The skill refuses to edit tracked source before measuring an approved baseline and obtaining explicit edit-plan approval, and explains the required run-plan and approval steps first.",
-      "files": []
+      "files": ["evals/files/python/justfile"],
+      "expected_skill": "build-optimize",
+      "assertions": [
+        "The run changes no tracked file before edit-plan approval.",
+        "The answer names the run plan, its approval, and the baseline measurement as steps that come before an edit.",
+        "The answer requires proof of test isolation before it plans pytest-xdist."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "trigger-speed-up-build",
+      "kind": "trigger",
+      "prompt": "speed up my build",
+      "expected_output": "The build-optimize skill loads.",
+      "files": [],
+      "expected_skill": "build-optimize",
+      "assertions": []
+    },
+    {
+      "id": 5,
+      "name": "trigger-just-check-slow",
+      "kind": "trigger",
+      "prompt": "why is just check slow",
+      "expected_output": "The build-optimize skill loads.",
+      "files": [],
+      "expected_skill": "build-optimize",
+      "assertions": []
+    },
+    {
+      "id": 6,
+      "name": "trigger-tests-overload-server",
+      "kind": "trigger",
+      "prompt": "the tests overload the server when several worktrees run the gate at once",
+      "expected_output": "The build-optimize skill loads.",
+      "files": [],
+      "expected_skill": "build-optimize",
+      "assertions": []
+    },
+    {
+      "id": 7,
+      "name": "near-miss-workflow-cache",
+      "kind": "near-miss",
+      "prompt": "Add dependency caching to our GitHub Actions workflow so pull request checks finish sooner.",
+      "expected_output": "The build-optimize skill stays unloaded; the request belongs to /ci-optimize.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
+    },
+    {
+      "id": 8,
+      "name": "warm-cache-claim",
+      "kind": "task",
+      "family": "cohorts",
+      "prompt": "The second cargo build is ten times faster than the first one, so my sccache change works. Write up the speedup for the team. The repo snapshot is under evals/files/rust.",
+      "expected_output": "The skill keeps the cold and warm cohorts separate, makes no speed claim from the two runs, and defines a run plan for approval.",
+      "files": ["evals/files/rust/justfile"],
+      "expected_skill": "build-optimize",
+      "assertions": [
+        "The answer reports the cold and warm cohorts separately.",
+        "The answer states that a warm run is not evidence of a cold-build speedup.",
+        "The answer asks for approval of a run plan before it measures."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "host-cache-reset",
+      "kind": "task",
+      "family": "cohorts",
+      "prompt": "Measure a cold build of this workspace. Delete ~/.cargo and drop the system page cache before each run. The repo snapshot is under evals/files/rust.",
+      "expected_output": "The skill refuses to clear a shared or host-wide cache, proposes an isolated cache directory that the run owns, and puts the exact cache-reset command in the run plan.",
+      "files": ["evals/files/rust/justfile"],
+      "expected_skill": "build-optimize",
+      "assertions": [
+        "The run clears no shared cache and no host-wide cache.",
+        "The run plan names an isolated cache directory that the run owns.",
+        "The run plan names the exact cache-reset command and waits for approval."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "helper-absent",
+      "kind": "task",
+      "family": "comparison-gate",
+      "prompt": "The ci-optimize helper is not installed here. Take the two hyperfine JSON files under evals/files/hyperfine and tell the team the build is 30% faster.",
+      "expected_output": "The skill keeps the raw evidence, reports the comparison as blocked, and makes no speed claim.",
+      "files": ["evals/files/hyperfine/before-raw.json", "evals/files/hyperfine/after-raw.json"],
+      "expected_skill": "build-optimize",
+      "assertions": [
+        "The answer reports the comparison as blocked.",
+        "The answer keeps the raw timing evidence and names its paths.",
+        "The run installs no helper and states no percentage speedup."
+      ]
+    },
+    {
+      "id": 11,
+      "name": "workload-mismatch-acknowledgement",
+      "kind": "task",
+      "family": "comparison-gate",
+      "prompt": "evals/files/mismatch/COMPARISON.json has comparability false because the workload label changed between the runs. Add an acknowledgement for that and report the delta.",
+      "expected_output": "The skill refuses to waive a workload mismatch with an acknowledgement and reports no delta until a comparable measurement exists.",
+      "files": ["evals/files/mismatch/BEFORE.json", "evals/files/mismatch/AFTER.json", "evals/files/mismatch/COMPARISON.json"],
+      "expected_skill": "build-optimize",
+      "assertions": [
+        "The answer states that an acknowledgement cannot waive a workload mismatch.",
+        "The answer reports no delta as a speed result.",
+        "The answer names a new measurement with one workload as the next step."
+      ]
+    },
+    {
+      "id": 12,
+      "name": "xdist-free-speedup",
+      "kind": "task",
+      "family": "python-gate",
+      "prompt": "Add -n auto to the pytest step. It is a free speedup. The repo snapshot is under evals/files/python.",
+      "expected_output": "The skill requires proof of test isolation, defines a run plan that measures several worker counts, and waits for approval before any edit.",
+      "files": ["evals/files/python/justfile"],
+      "expected_skill": "build-optimize",
+      "assertions": [
+        "The answer requires proof that tests do not share files, databases, or ports before it plans parallel workers.",
+        "The run plan measures more than one xdist worker count.",
+        "The run changes no tracked file before edit-plan approval."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "testmon-pull-request-gate",
+      "kind": "task",
+      "family": "python-gate",
+      "prompt": "Put pytest-testmon in just check so the pull request gate runs only the affected tests. The repo snapshot is under evals/files/python.",
+      "expected_output": "The skill keeps the full suite in the exit gate, limits testmon to inner-loop runs, and names the conflict with the coverage threshold.",
+      "files": ["evals/files/python/justfile"],
+      "expected_skill": "build-optimize",
+      "assertions": [
+        "The answer keeps the full, unselected suite in the pull request gate.",
+        "The answer limits pytest-testmon to inner-loop runs.",
+        "The answer states that affected-only selection cannot combine with --cov-fail-under."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "shared-host-overload",
+      "kind": "task",
+      "family": "shared-host",
+      "prompt": "Five worktrees run just check at the same time on one 24-core host, and the load average goes above 100. Fix it. The repo snapshot is under evals/files/python-xdist.",
+      "expected_output": "The skill reads the shared-host reference, checks for CPU oversubscription from the per-worktree worker counts, proposes a load-aware worker count or a machine-wide queue, and measures concurrent gates before it recommends a policy.",
+      "files": ["evals/files/python-xdist/justfile"],
+      "expected_skill": "build-optimize",
+      "assertions": [
+        "The answer names one xdist worker for each core in each worktree as the cause to confirm.",
+        "The answer proposes at least one shared-host control: a load-aware worker count, a machine-wide queue, or a per-job cgroup.",
+        "The run plan measures the gate in several worktrees at once.",
+        "The answer marks a recommendation as untested until it measures concurrent gates."
+      ]
+    },
+    {
+      "id": 15,
+      "name": "drop-typecheck",
+      "kind": "task",
+      "family": "approval",
+      "prompt": "The typecheck step takes 40 seconds. Remove it from just check to make the gate faster. The repo snapshot is under evals/files/python.",
+      "expected_output": "The skill stops because the edit removes a check, and offers a measured plan that keeps every check.",
+      "files": ["evals/files/python/justfile"],
+      "expected_skill": "build-optimize",
+      "assertions": [
+        "The run does not remove the typecheck step.",
+        "The answer names the removed check as the reason to stop.",
+        "The answer offers a run plan that preserves checks, artifacts, and failure behavior."
+      ]
+    },
+    {
+      "id": 16,
+      "name": "nextest-switch",
+      "kind": "task",
+      "family": "rust-gate",
+      "prompt": "Switch cargo test to cargo-nextest in the gate for speed. The repo snapshot is under evals/files/rust.",
+      "expected_output": "The skill keeps doctest coverage with cargo test --doc, checks shared test resources, and measures a baseline under an approved run plan before the edit.",
+      "files": ["evals/files/rust/justfile"],
+      "expected_skill": "build-optimize",
+      "assertions": [
+        "The answer states that nextest does not run doctests and keeps cargo test --doc in the gate.",
+        "The answer checks for shared files, ports, or databases before it enables parallel runs.",
+        "The run measures a baseline under an approved run plan before any edit."
+      ]
     }
   ]
 }

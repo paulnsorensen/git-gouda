@@ -1,0 +1,94 @@
+{
+  "context": {
+    "benchmark_source": {
+      "evidence_file": "skills/build-optimize/evals/files/hyperfine/before-raw.json",
+      "tool": "hyperfine"
+    },
+    "cache_state": "warm",
+    "captured_at": "2026-11-29T21:24:50.856233+00:00",
+    "command": "cargo build --workspace",
+    "environment": "linux-x86_64",
+    "revision": "1111111",
+    "workload_label": "workspace-build"
+  },
+  "exclusions": [],
+  "observations": [
+    {
+      "duration_seconds": 12.0,
+      "eligibility": true,
+      "exit_code": 0,
+      "identity": {
+        "id": "sample-0"
+      },
+      "provenance": {
+        "evidence_file": "skills/build-optimize/evals/files/hyperfine/before-raw.json",
+        "tool": "hyperfine"
+      },
+      "reasons": [],
+      "status": "success",
+      "warmup": false
+    },
+    {
+      "duration_seconds": 12.3,
+      "eligibility": true,
+      "exit_code": 0,
+      "identity": {
+        "id": "sample-1"
+      },
+      "provenance": {
+        "evidence_file": "skills/build-optimize/evals/files/hyperfine/before-raw.json",
+        "tool": "hyperfine"
+      },
+      "reasons": [],
+      "status": "success",
+      "warmup": false
+    },
+    {
+      "duration_seconds": 12.9,
+      "eligibility": true,
+      "exit_code": 0,
+      "identity": {
+        "id": "sample-2"
+      },
+      "provenance": {
+        "evidence_file": "skills/build-optimize/evals/files/hyperfine/before-raw.json",
+        "tool": "hyperfine"
+      },
+      "reasons": [],
+      "status": "success",
+      "warmup": false
+    },
+    {
+      "duration_seconds": 12.4,
+      "eligibility": true,
+      "exit_code": 0,
+      "identity": {
+        "id": "sample-3"
+      },
+      "provenance": {
+        "evidence_file": "skills/build-optimize/evals/files/hyperfine/before-raw.json",
+        "tool": "hyperfine"
+      },
+      "reasons": [],
+      "status": "success",
+      "warmup": false
+    },
+    {
+      "duration_seconds": 12.4,
+      "eligibility": true,
+      "exit_code": 0,
+      "identity": {
+        "id": "sample-4"
+      },
+      "provenance": {
+        "evidence_file": "skills/build-optimize/evals/files/hyperfine/before-raw.json",
+        "tool": "hyperfine"
+      },
+      "reasons": [],
+      "status": "success",
+      "warmup": false
+    }
+  ],
+  "schema_version": 1,
+  "source": "local"
+}

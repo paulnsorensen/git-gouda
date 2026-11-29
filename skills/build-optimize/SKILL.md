@@ -1,7 +1,7 @@
 ---
 license: MIT
 name: build-optimize
-description: Optimize local build, test, and check commands with measured wall-time evidence. Use for "speed up my build", "why is just check slow", or /build-optimize. Route GitHub Actions work to /ci-optimize.
+description: Optimize local build, test, and check commands with measured wall-time evidence. Use for "speed up my build", "why is just check slow", "tests overload the server", or /build-optimize. Also use it when concurrent gates overload a shared host. Route GitHub Actions work to /ci-optimize.
 ---
 
 # Local build optimization
@@ -25,18 +25,20 @@ Use /ci-optimize for GitHub Actions workflow timing or changes.
 | --- | --- | --- |
 | "The warm run is faster, so every build is faster." | A warm run skips cold-cache work. | Report each cohort separately. |
 | "Parallel tests are faster." | Parallel workers require test isolation. | Prove isolation before the plan. |
+| "`-n auto` is fastest, so every worktree should use it." | Concurrent gates on one host oversubscribe the CPU. | Measure concurrent gates and apply [shared-host.md](references/shared-host.md). |
 | "The helper is absent, so raw timings are enough." | Raw timings cannot pass the comparison gate. | Keep raw evidence and report comparison blocked. |
 
 ## References
 
-Read methodology before defining the run plan.
-Read the matching ecosystem reference before defining the run plan.
-Read sibling local.md before capturing local timing.
-Read sibling schemas.md before constructing normalized inputs.
-
-- Ecosystem: [rust.md](references/rust.md), [python.md](references/python.md), [js-ts.md](references/js-ts.md), [go.md](references/go.md).
-- Timing: [methodology.md](references/methodology.md).
+- [methodology.md](references/methodology.md) — read before you define a run plan.
+- [rust.md](references/rust.md) — read before you define a run plan for a cargo or nextest command.
+- [python.md](references/python.md) — read before you define a run plan for a pytest, uv, or Ruff command.
+- [js-ts.md](references/js-ts.md) — read before you define a run plan for an npm or pnpm command.
+- [go.md](references/go.md) — read before you define a run plan for a go command.
+- [shared-host.md](references/shared-host.md) — read when several worktrees or CI jobs run gates on one host.
 - Sibling adapters: `local.md` and `schemas.md` in the ci-optimize skill's references directory.
+  Read sibling local.md before capturing local timing.
+  Read sibling schemas.md before constructing normalized inputs.
 
 ## Workflow
 

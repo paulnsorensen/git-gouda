@@ -1,0 +1,5 @@
+reviews:
+  profile: chill
+  path_instructions:
+    - path: "**/*.py"
+      instructions: "Check error handling."
