@@ -30,6 +30,7 @@ The research notes that informed them are summarized in each skill's references.
 - bot-dependency-automerge is new. It comes from failed bot-PR merges in a daily cloud routine and a cited research run on 2026-11-04. Its sources are in `skills/bot-dependency-automerge/references/evidence.md`.
 - Copilot files, personal setup, agent orchestration, and unrelated source skills are excluded.
 - Imported manifests remove harness-specific model, context, and tool-routing metadata so installations remain portable across agents.
+- Manifests omit `model` and `effort` by decision. The skillz `model-policy.model-invoked` check fails for each skill for that reason. This failure is an accepted residual.
 
 ## Evidence
 
