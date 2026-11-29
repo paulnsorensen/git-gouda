@@ -1,0 +1,49 @@
+{
+  "acknowledged_differences": [],
+  "acknowledgement_plan_ref": null,
+  "after": {
+    "eligible_count": 5,
+    "excluded_count": 0,
+    "max_seconds": 9.0,
+    "median_seconds": 8.7,
+    "min_seconds": 8.4
+  },
+  "before": {
+    "eligible_count": 5,
+    "excluded_count": 0,
+    "max_seconds": 12.9,
+    "median_seconds": 12.4,
+    "min_seconds": 12.0
+  },
+  "comparability": false,
+  "context_differences": [],
+  "delta": {
+    "direction": "unavailable",
+    "saved_percent": null,
+    "saved_seconds": null
+  },
+  "minimum_samples": 5,
+  "provenance": {
+    "after": {
+      "benchmark_source": {
+        "evidence_file": "skills/build-optimize/evals/files/hyperfine/after-raw.json",
+        "tool": "hyperfine"
+      },
+      "command": "cargo build --workspace",
+      "revision": "2222222"
+    },
+    "before": {
+      "benchmark_source": {
+        "evidence_file": "skills/build-optimize/evals/files/hyperfine/before-raw.json",
+        "tool": "hyperfine"
+      },
+      "command": "cargo build --workspace",
+      "revision": "1111111"
+    }
+  },
+  "reasons": [
+    "context_workload_label_differs"
+  ],
+  "schema_version": 1,
+  "source": "local"
+}

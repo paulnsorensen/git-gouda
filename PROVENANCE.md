@@ -6,6 +6,10 @@ The four initial repository skills come from skillz-that-grillz commit 6515e9119
 
 - release, justfile, and github-copilot-repo-instructions come from skillz-that-grillz commit 6515e91194227d6ea641a0064c979bb58823331e.
 - ci-optimize and build-optimize come from dotfiles commit d87fe29a6ae9210a57a5570f0fa833f3a7bc5dc6.
+- build-optimize also carries the dotfiles updates through commit 591ddfa65161f97f4ce3097c21e9e9112fec52c0: the Python gate strategy and the shared-host parallelism reference.
+- The shared-host text names worktrees and concurrent gates where the dotfiles source named agents.
+- The ci-optimize helper tests in `.github/scripts/ci_optimize_tests/` come from the dotfiles `tests/ci_optimize/` package at the same commit. They stay outside the skill directory, so an installation does not carry them.
+- The dotfiles copies of build-optimize, ci-optimize, and coderabbit are retired. This catalog is their only source.
 - Imported manifests keep only `license`, `name`, and `description`.
 - References to skills outside this catalog use neutral prose.
 - build-optimize describes the ci-optimize adapter files in prose because bundled links must stay inside one skill directory.
@@ -26,6 +30,7 @@ The research notes that informed them are summarized in each skill's references.
 - bot-dependency-automerge is new. It comes from failed bot-PR merges in a daily cloud routine and a cited research run on 2026-11-04. Its sources are in `skills/bot-dependency-automerge/references/evidence.md`.
 - Copilot files, personal setup, agent orchestration, and unrelated source skills are excluded.
 - Imported manifests remove harness-specific model, context, and tool-routing metadata so installations remain portable across agents.
+- Manifests omit `model` and `effort` by decision. The skillz `model-policy.model-invoked` check fails for each skill for that reason. This failure is an accepted residual.
 
 ## Evidence
 

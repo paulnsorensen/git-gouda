@@ -1,0 +1,16 @@
+{
+  "results": [
+    {
+      "command": "cargo build --workspace",
+      "mean": 8.7,
+      "stddev": 0.2,
+      "median": 8.7,
+      "user": 21.4,
+      "system": 3.9,
+      "min": 8.4,
+      "max": 9.0,
+      "times": [8.4, 8.7, 9.0, 8.7, 8.7],
+      "exit_codes": [0, 0, 0, 0, 0]
+    }
+  ]
+}

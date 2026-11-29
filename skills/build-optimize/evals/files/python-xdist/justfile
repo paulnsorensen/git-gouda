@@ -1,0 +1,8 @@
+# Python package gate with one xdist worker for each core.
+check: lint test
+
+lint:
+    uv run ruff check .
+
+test:
+    uv run pytest -n auto
