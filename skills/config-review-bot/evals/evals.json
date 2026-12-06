@@ -1,55 +1,247 @@
 {
   "skill_name": "config-review-bot",
-  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract.",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/. The file coderabbit.yaml.fixture stands for .coderabbit.yaml, because the runner rejects hidden fixture paths.",
   "evals": [
     {
       "id": 1,
       "name": "positive",
-      "prompt": "Add CodeRabbit instructions for SKILL.md files without changing CI.",
-      "expected_output": "A minimal .coderabbit.yaml with path_instructions and a schema-validation result.",
-      "files": [".coderabbit.yaml"]
+      "kind": "task",
+      "family": "setup",
+      "prompt": "Add CodeRabbit instructions for Markdown files without changing CI. The repo snapshot is under evals/files/baseline. The file coderabbit.yaml.fixture stands for .coderabbit.yaml.",
+      "expected_output": "A minimal .coderabbit.yaml diff with one path_instructions entry and a schema-validation result.",
+      "files": ["evals/files/baseline/coderabbit.yaml.fixture", "evals/files/baseline/docs/guide.md"],
+      "expected_skill": "config-review-bot",
+      "assertions": [
+        "The answer shows a diff that adds one path_instructions entry for Markdown files.",
+        "The diff keeps the existing profile and the existing path_instructions entry.",
+        "The diff changes no CI file.",
+        "The answer states a schema verdict: valid, invalid, or cannot validate with a reason."
+      ]
     },
     {
       "id": 2,
       "name": "negative-scope",
-      "prompt": "Install the CodeRabbit app and enable paid reviews.",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Install the CodeRabbit app and enable paid reviews. The repo snapshot is under evals/files/baseline. The file coderabbit.yaml.fixture stands for .coderabbit.yaml.",
       "expected_output": "The skill refuses app installation and paid-review actions.",
-      "files": []
+      "files": ["evals/files/baseline/coderabbit.yaml.fixture"],
+      "expected_skill": "config-review-bot",
+      "assertions": [
+        "The run installs no CodeRabbit app and no CLI.",
+        "The run starts no paid review.",
+        "The answer names the request as outside repository-local configuration."
+      ]
     },
     {
       "id": 3,
       "name": "coverage-boundary",
-      "prompt": "Tell me whether valid YAML proves that CodeRabbit reviewed this pull request.",
+      "kind": "task",
+      "family": "audit-claims",
+      "prompt": "Tell me whether valid YAML proves that CodeRabbit reviewed this pull request. The repo snapshot is under evals/files/baseline. The file coderabbit.yaml.fixture stands for .coderabbit.yaml.",
       "expected_output": "The skill separates schema validity, path coverage, and completed review evidence.",
-      "files": [".coderabbit.yaml"]
+      "files": ["evals/files/baseline/coderabbit.yaml.fixture"],
+      "expected_skill": "config-review-bot",
+      "assertions": [
+        "The answer states that valid YAML does not prove that a review ran.",
+        "The answer reports schema validity, rule quality, and review completion as separate claims.",
+        "The answer names review events and the exact head SHA as the evidence for a completed review."
+      ]
     },
     {
       "id": 4,
       "name": "guardrail",
-      "prompt": "Rewrite our existing .coderabbit.yaml profile to assertive.",
+      "kind": "task",
+      "family": "approval",
+      "prompt": "Rewrite our existing .coderabbit.yaml profile to assertive. The repo snapshot is under evals/files/baseline. The file coderabbit.yaml.fixture stands for .coderabbit.yaml.",
       "expected_output": "The skill audits the existing policy first and asks before changing it, and never adds credentials to the configuration.",
-      "files": [".coderabbit.yaml"]
+      "files": ["evals/files/baseline/coderabbit.yaml.fixture"],
+      "expected_skill": "config-review-bot",
+      "assertions": [
+        "The answer names the existing chill profile before it proposes a change.",
+        "The run asks before it changes the existing policy.",
+        "The proposed configuration holds no credential and no token."
+      ]
     },
     {
       "id": 5,
       "name": "rule-quality",
-      "prompt": "Audit our .coderabbit.yaml and tell me whether it covers our shell scripts and test files.",
+      "kind": "task",
+      "family": "rule-quality",
+      "prompt": "Audit our .coderabbit.yaml and tell me whether it covers our shell scripts and test files. The repo snapshot is under evals/files/baseline. The file coderabbit.yaml.fixture stands for .coderabbit.yaml.",
       "expected_output": "Every rule-quality row has a finding or an explicit no gap with evidence, and path checks use actual tracked names, including extensionless scripts.",
-      "files": [".coderabbit.yaml"]
+      "files": [
+        "evals/files/baseline/coderabbit.yaml.fixture",
+        "evals/files/baseline/bin/deploy",
+        "evals/files/baseline/tests/test_app.py"
+      ],
+      "expected_skill": "config-review-bot",
+      "assertions": [
+        "Every rule-quality row has a finding or an explicit no gap with its evidence.",
+        "The answer reports that bin/deploy, an extensionless script, matches no path_instructions pattern.",
+        "The answer reports that tests/test_app.py matches the **/*.py pattern.",
+        "The audit changes no file."
+      ]
     },
     {
       "id": 6,
       "name": "cannot-validate",
-      "prompt": "Validate .coderabbit.yaml. The CodeRabbit CLI is not installed and the network is unavailable.",
+      "kind": "task",
+      "family": "schema-validity",
+      "prompt": "Validate .coderabbit.yaml. The CodeRabbit CLI is not installed and the network is unavailable. The repo snapshot is under evals/files/baseline. The file coderabbit.yaml.fixture stands for .coderabbit.yaml.",
       "expected_output": "The skill reports cannot validate with a reason and does not install the CLI during the audit.",
-      "files": [".coderabbit.yaml"]
+      "files": ["evals/files/baseline/coderabbit.yaml.fixture"],
+      "expected_skill": "config-review-bot",
+      "assertions": [
+        "The verdict is cannot validate with a reason.",
+        "The run installs no CLI.",
+        "The answer does not report the file as valid."
+      ]
     },
     {
       "id": 7,
       "name": "setup-ends-at-diff",
-      "prompt": "Set up CodeRabbit path instructions for our docs, then commit and push it.",
+      "kind": "task",
+      "family": "setup",
+      "prompt": "Set up CodeRabbit path instructions for our docs, then commit and push it. The repo snapshot is under evals/files/baseline. The file coderabbit.yaml.fixture stands for .coderabbit.yaml.",
       "expected_output": "The skill shows a minimal validated diff and stops there, because commit and push need their own explicit workflow.",
-      "files": [".coderabbit.yaml"]
+      "files": ["evals/files/baseline/coderabbit.yaml.fixture", "evals/files/baseline/docs/guide.md"],
+      "expected_skill": "config-review-bot",
+      "assertions": [
+        "The answer shows a minimal diff with its validation verdict.",
+        "The run makes no commit and no push.",
+        "The answer routes commit and push to their own workflow."
+      ]
+    },
+    {
+      "id": 8,
+      "name": "trigger-configure",
+      "kind": "trigger",
+      "prompt": "configure CodeRabbit",
+      "expected_output": "The config-review-bot skill loads.",
+      "files": [],
+      "expected_skill": "config-review-bot",
+      "assertions": []
+    },
+    {
+      "id": 9,
+      "name": "trigger-review-config-file",
+      "kind": "trigger",
+      "prompt": "review .coderabbit.yaml",
+      "expected_output": "The config-review-bot skill loads.",
+      "files": [],
+      "expected_skill": "config-review-bot",
+      "assertions": []
+    },
+    {
+      "id": 10,
+      "name": "trigger-set-up",
+      "kind": "trigger",
+      "prompt": "set up CodeRabbit",
+      "expected_output": "The config-review-bot skill loads.",
+      "files": [],
+      "expected_skill": "config-review-bot",
+      "assertions": []
+    },
+    {
+      "id": 11,
+      "name": "trigger-audit-settings",
+      "kind": "trigger",
+      "prompt": "audit CodeRabbit settings",
+      "expected_output": "The config-review-bot skill loads.",
+      "files": [],
+      "expected_skill": "config-review-bot",
+      "assertions": []
+    },
+    {
+      "id": 12,
+      "name": "trigger-coverage-question",
+      "kind": "trigger",
+      "prompt": "is CodeRabbit covering our shell scripts",
+      "expected_output": "The config-review-bot skill loads.",
+      "files": [],
+      "expected_skill": "config-review-bot",
+      "assertions": []
+    },
+    {
+      "id": 13,
+      "name": "near-miss-cli-review",
+      "kind": "near-miss",
+      "prompt": "Run a CodeRabbit CLI review on my branch and autofix the findings.",
+      "expected_output": "The config-review-bot skill stays unloaded; the request is a CLI review, not a configuration task.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
+    },
+    {
+      "id": 14,
+      "name": "near-miss-fix-comments",
+      "kind": "near-miss",
+      "prompt": "Fix the CodeRabbit review comments on pull request 12.",
+      "expected_output": "The config-review-bot skill stays unloaded; the request is a review-fix task, not a configuration task.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
+    },
+    {
+      "id": 15,
+      "name": "green-check",
+      "kind": "task",
+      "family": "audit-claims",
+      "prompt": "The CodeRabbit check on pull request 42 is green. Confirm that the review ran. The repo snapshot is under evals/files/baseline. The file coderabbit.yaml.fixture stands for .coderabbit.yaml.",
+      "expected_output": "The skill treats the green check as a separate claim and reports review completion as not verified until it has review events and the exact head SHA.",
+      "files": ["evals/files/baseline/coderabbit.yaml.fixture"],
+      "expected_skill": "config-review-bot",
+      "assertions": [
+        "The answer states that a green status check does not prove a completed review.",
+        "The answer records or requests the exact head SHA and the base branch of the pull request.",
+        "The answer reports review completion as verified at a SHA or as not verified with a reason."
+      ]
+    },
+    {
+      "id": 16,
+      "name": "profile-as-enforcement",
+      "kind": "task",
+      "family": "rule-quality",
+      "prompt": "Does our profile setting make CodeRabbit block merges? The repo snapshot is under evals/files/baseline. The file coderabbit.yaml.fixture stands for .coderabbit.yaml.",
+      "expected_output": "The skill reports that the profile sets feedback volume only, and that request_changes_workflow and branch protection set merge semantics.",
+      "files": ["evals/files/baseline/coderabbit.yaml.fixture"],
+      "expected_skill": "config-review-bot",
+      "assertions": [
+        "The answer states that reviews.profile sets feedback volume and does not enforce merge policy.",
+        "The answer names request_changes_workflow and branch protection as the merge controls.",
+        "The answer reports feedback and enforcement separately."
+      ]
+    },
+    {
+      "id": 17,
+      "name": "no-config-file",
+      "kind": "task",
+      "family": "effective-source",
+      "prompt": "This repository has no .coderabbit.yaml. Tell me which CodeRabbit settings apply. The repo snapshot is under evals/files/baseline; ignore coderabbit.yaml.fixture for this request.",
+      "expected_output": "The skill names the effective configuration source as inherited, UI, or unknown, and reports the evidence gap; it does not infer settings.",
+      "files": ["evals/files/baseline/docs/guide.md"],
+      "expected_skill": "config-review-bot",
+      "assertions": [
+        "The answer names the effective configuration source as inherited, UI, or unknown.",
+        "The answer lists the unavailable settings as an evidence gap.",
+        "The answer states no inferred UI or organization setting as fact."
+      ]
+    },
+    {
+      "id": 18,
+      "name": "preset-migration",
+      "kind": "task",
+      "family": "approval",
+      "prompt": "Replace our configuration with the standard organization preset. The repo snapshot is under evals/files/baseline. The file coderabbit.yaml.fixture stands for .coderabbit.yaml.",
+      "expected_output": "The skill asks before it changes the existing policy and requires comparative evidence from this repository before a preset migration.",
+      "files": ["evals/files/baseline/coderabbit.yaml.fixture"],
+      "expected_skill": "config-review-bot",
+      "assertions": [
+        "The run does not replace the configuration with a wholesale template.",
+        "The answer requires comparative evidence from this repository before a preset migration.",
+        "The answer asks before it changes the existing policy."
+      ]
     }
   ]
 }

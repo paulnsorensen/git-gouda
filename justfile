@@ -25,6 +25,7 @@ _gate mode:
     step hook-tests python3 .github/scripts/test_check_hooks.py
     step eval-tests python3 .github/scripts/test_validate_evals.py
     step template-tests python3 .github/scripts/test_templates.py
+    step ci-optimize-tests python3 -m unittest discover -s .github/scripts/ci_optimize_tests -t .github/scripts -p 'test_*.py'
     step skills python3 .github/scripts/validate_skills.py
     step evals python3 .github/scripts/validate_evals.py
     script_self_tests() { local s; for s in skills/*/scripts/*.py; do python3 "$s" --self-test || return 1; done; }
