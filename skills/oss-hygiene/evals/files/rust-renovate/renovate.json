@@ -1,0 +1,6 @@
+{
+  "extends": ["config:recommended"],
+  "packageRules": [
+    {"matchManagers": ["cargo"], "groupName": "cargo minor", "matchUpdateTypes": ["minor", "patch"]}
+  ]
+}

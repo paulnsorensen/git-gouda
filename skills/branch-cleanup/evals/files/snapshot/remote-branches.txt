@@ -1,0 +1,9 @@
+  origin/HEAD -> origin/main
+  origin/chore/deps-2025
+  origin/docs/readme
+  origin/feature/new-search
+  origin/feature/old-login
+  origin/fix/typo
+  origin/main
+  origin/release/1.x
+  origin/spike/cache

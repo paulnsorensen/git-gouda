@@ -103,7 +103,7 @@ Why each flag:
 
 ### 3. Lock the default branch with a ruleset
 
-Rulesets are GitHub's modern replacement for branch protection — they support merge queues as a first-class rule, layer cleanly with org rulesets, and are queryable via the API. Default to a ruleset; only fall back to classic branch protection if the user explicitly asks (e.g. they are pinned to an older GHE version).
+Rulesets are GitHub's modern replacement for branch protection. They support merge queues as a first-class rule, layer cleanly with org rulesets, and are queryable via the API. Default to a ruleset. Only fall back to classic branch protection if the user explicitly asks (e.g. they are pinned to an older GHE version).
 
 The full payloads, the asset templates, and the create-vs-update logic live in `references/ruleset.md` — read that file before this step. The no-queue variant ships as an asset:
 
@@ -120,7 +120,7 @@ Both variants share the same shape:
 
 Default to the `main: PR + CI` variant unless the user explicitly asks for the merge queue. It's the simpler shape and the one that matches everyday solo work.
 
-**Idempotency:** list rulesets and look for one targeting the default branch whose name matches either bootstrap variant (`main: PR + CI` or `main-protection`). If found, `GET` it, diff its `rules`, `bypass_actors`, and `conditions` against the rendered payload, show the diff, and ask the user before `PUT`-ing. When the user switches variants, reuse that ruleset's id for the `PUT` instead of creating a second one, and ask before disabling or retiring anything from the prior variant. If absent, `POST` a new one. Never create a duplicate ruleset for the default branch.
+**Idempotency:** list rulesets. Look for one that targets the default branch and whose name matches either bootstrap variant (`main: PR + CI` or `main-protection`). If found, `GET` it and diff its `rules`, `bypass_actors`, and `conditions` against the rendered payload. Show the diff, and ask the user before `PUT`-ing. When the user switches variants, reuse that ruleset's id for the `PUT` instead of creating a second one. Ask before disabling or retiring anything from the prior variant. If absent, `POST` a new one. Never create a duplicate ruleset for the default branch.
 
 ### 4. Scaffold the release-notes config
 
@@ -133,7 +133,7 @@ If `.github/release.yml` already exists, diff it against the template and ask be
 If the user opted in, copy `assets/release-workflow.yml` to `.github/workflows/release.yml`. The workflow:
 
 - Triggers on `push` to `v*` tags
-- Runs a `verify` job (`contents: read`, `persist-credentials: false`) that checks out the repo, discovers the default branch, and refuses to continue if the tag is not its ancestor — so unreviewed branches can't ship a release. Add the caller's setup and quality gate to this job.
+- Runs a `verify` job (`contents: read`, `persist-credentials: false`). The job checks out the repo and discovers the default branch. It refuses to continue if the tag is not an ancestor of that branch, so unreviewed branches can't ship a release. Add the caller's setup and quality gate to this job.
 - Runs a `publish` job (`contents: write`, `needs: verify`, no checkout) that calls `gh release create "$TAG" --generate-notes --verify-tag`, adding `--prerelease` when the tag contains a `-`
 
 Splitting `verify` from `publish` keeps the job that checks out and gates repository code from ever holding `contents: write`. Action SHAs are pinned (not floating tags) for supply-chain hygiene. `references/release.md` documents which actions are pinned and how to refresh them when a new version comes out.
@@ -175,7 +175,7 @@ The skill is designed to be re-run safely on a partially-configured repo:
 - Pre-commit hooks — use `/prek`
 - Project task running — out of scope
 - Designing a CI pipeline — out of scope; this skill writes one specific release workflow if asked, no more
-- Backfilling status check names into a repo whose CI doesn't emit them yet — it tells you what names to use, you wire them in your CI
+- Backfilling status check names into a repo whose CI doesn't emit them yet. The skill tells you what names to use. You wire them in your CI.
 
 ## Gotchas
 

@@ -22,7 +22,7 @@ description: >
 
 Onboard [`github-community-projects/safe-settings`](https://github.com/github-community-projects/safe-settings) — a Probot GitHub App that reconciles repo settings, branch protection, rulesets, labels, teams, environments, and collaborators from YAML files in a single admin repo.
 
-Use this skill when an org wants to manage repository policy declaratively at scale, instead of clicking through each repo's settings page or running `gh api` one-shot scripts.
+Use this skill when an org wants to manage repository policy declaratively at scale. It replaces clicking through each repo's settings page or running `gh api` one-shot scripts.
 
 ## When to reach for safe-settings vs alternatives
 
@@ -88,7 +88,7 @@ Files to copy from `assets/`:
 - `assets/suborg.yml` → `.github/suborgs/example.yml` — commented sub-org template
 - `assets/repo.yml` → `.github/repos/example.yml` — commented per-repo override template
 
-The org baseline in `assets/settings.yml` mirrors the gh-bootstrap defaults: squash-only merging, PR-title commit subjects, and delete-on-merge. Its ruleset starts disabled; narrow the repository selector, observe real check names, and obtain explicit authorization before activation. Add a merge_queue rule only when the target organization and plan support it. Read `references/schema.md` for the full key catalog and layering behavior.
+The org baseline in `assets/settings.yml` mirrors the gh-bootstrap defaults: squash-only merging, PR-title commit subjects, and delete-on-merge. Its ruleset starts disabled; narrow the repository selector, observe real check names, and obtain explicit authorization before activation. Add a merge_queue rule only when the target organization and plan support it. Read `references/schema.md` when you extend the baseline; it holds the full key catalog and layering behavior.
 
 ### 3. Choose the deployment path
 
@@ -104,7 +104,7 @@ The org baseline in `assets/settings.yml` mirrors the gh-bootstrap defaults: squ
 - Real-time response to webhook events (push to `.github/settings.yml`, repo created, etc.)
 - Needs hosting (AWS Lambda, Docker, Heroku, k8s) and a public URL for webhooks
 - Use this once the cron path is proven and the org wants instant reconciliation
-- See `references/deploy.md` for the deployment matrix and env-var reference
+- Read `references/deploy.md` before you set up the hosted path; it holds the deployment matrix and env-var reference
 
 The skill defaults to the GHA cron path. Only switch to hosted if the user asks.
 
@@ -155,7 +155,7 @@ safe-settings can provide two safety nets, but the deployment must wire them:
 - **Hosted-app PR dry-run** — the hosted Probot webhook path can post a status check for settings changes. The default cron and `workflow_dispatch` workflow does not provide this PR guardrail. Report it as unavailable unless the hosted path is configured.
 - **Validators** — `assets/settings.yml` includes a `validator.pattern` for repo names. It only adds a `validation-error` topic to a mis-named repo; it does not block settings reconciliation. To exclude a repo from sync, configure the deployment's `restrictedRepos` setting instead.
 
-For a more rigorous setup, add `enforcement: evaluate` on new rulesets to test them in shadow mode before flipping to `active`. See `references/schema.md`.
+For a more rigorous setup, add `enforcement: evaluate` on new rulesets to test them in shadow mode before flipping to `active`. Read `references/schema.md` before you choose an enforcement level.
 
 ## Idempotency
 
@@ -178,11 +178,11 @@ Re-running the skill on a partially-set-up admin repo should fill in only the mi
 
 - The admin repo path matters. By default safe-settings looks for config under `.github/` in `ADMIN_REPO`; if you put it elsewhere, set `CONFIG_PATH` to the directory.
 - The GitHub App needs **admin** access to manage settings on member repos. A user-installed token won't cut it — it has to be the App, installed on the org.
-- `full-sync` via GHA visits every repo installed for the App on every run — suborg files only select which override applies per repo, they do not narrow the set of repos visited. For huge orgs (>1000 repos) the run can take an hour and burn Actions minutes — configure the deployment's `restrictedRepos` setting or install the App on fewer repos to cut the workload.
+- `full-sync` via GHA visits every repo installed for the App on every run. Suborg files only select which override applies per repo. They do not narrow the set of repos visited. For huge orgs (>1000 repos), the run can take an hour and burn Actions minutes. To cut the workload, configure the deployment's `restrictedRepos` setting or install the App on fewer repos.
 - The same YAML key can mean different things at different layers. `branches` at org level applies to every repo; at repo level it overrides only that repo. The merge order is deep — read `references/schema.md` before writing complex overrides.
 - The org-level `settings.yml` asset ships with rulesets disabled and a narrow `repository_name.include: ["example-repo"]` placeholder. Replace it with an observed, narrow selector and obtain explicit authorization before activation; active org rulesets cannot be weakened by lower-scope files.
 - `settings.yml` ships its `labels` block commented out. It reconciles by deleting every unlisted label org-wide during `full-sync`. Before enabling it, inventory existing labels across the org and get the operator's approval for the include/exclude list.
-- Before the first sync, protect the admin repo itself: an active ruleset on its default branch with at least one required review and code-owner review for the config paths, plus a `CODEOWNERS` file, and confirm who has write access. The admin repo is the trust boundary — anyone who can push to it controls every repo in the org through the App.
+- Before the first sync, protect the admin repo itself. Add an active ruleset on its default branch. The ruleset requires at least one review and code-owner review for the config paths. Add a `CODEOWNERS` file, and confirm who has write access. The admin repo is the trust boundary. Anyone who can push to it controls every repo in the org through the App.
 - `force_create: true` in a `repos/<name>.yml` will create the repo if it doesn't exist. This is powerful and dangerous — use it deliberately.
 - safe-settings does not unset every API field by default. `labels.exclude` preserves matching labels; it does not delete them. To remove a collaborator, you typically delete the entry and run sync. Read the schema before assuming "remove from YAML" means "remove from GitHub".
 - The merge queue is a `merge_queue` rule inside a `rulesets` entry — not a top-level toggle. Same shape as `/gh-bootstrap`'s ruleset payload, just expressed in YAML and applied org-wide.

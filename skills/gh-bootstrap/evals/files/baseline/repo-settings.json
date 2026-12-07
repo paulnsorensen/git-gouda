@@ -1,0 +1,9 @@
+{
+  "squash": true,
+  "merge": true,
+  "rebase": true,
+  "delete": false,
+  "title": "COMMIT_OR_PR_TITLE",
+  "body": "COMMIT_MESSAGES",
+  "auto": false
+}

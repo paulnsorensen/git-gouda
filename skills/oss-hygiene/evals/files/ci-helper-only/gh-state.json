@@ -1,0 +1,9 @@
+{
+  "nameWithOwner": "example-org/handbook",
+  "visibility": "PUBLIC",
+  "isPrivate": false,
+  "licenseInfo": {"key": "cc-by-4.0", "name": "Creative Commons Attribution 4.0"},
+  "community_profile": {"health_percentage": 28, "files": ["license", "readme"]},
+  "dependabot_alerts": "ON",
+  "maintainers": 1
+}

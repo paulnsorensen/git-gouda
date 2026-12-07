@@ -1,0 +1,4 @@
+# Local files
+.env.local
+*.log
+build.log

@@ -21,7 +21,7 @@ description: >
 
 # oss-hygiene
 
-Brings a public GitHub repo up to the **GitHub Community Standards** baseline and the **OpenSSF Scorecard** supply-chain baseline, and stages it for the **OpenSSF Best Practices Badge**.
+Brings a public GitHub repo up to the **GitHub Community Standards** baseline and the **OpenSSF Scorecard** supply-chain baseline. It also stages the repo for the **OpenSSF Best Practices Badge**.
 
 This sits next to `/gh-bootstrap` and answers a different question: gh-bootstrap locks the merge surface; oss-hygiene fills the contributor-facing and supply-chain surface.
 
@@ -191,7 +191,7 @@ gh api -X PATCH "repos/$REPO" \
 gh api -X PUT "repos/$REPO/private-vulnerability-reporting"
 ```
 
-If private vulnerability reporting cannot be enabled, require a real contact email from the user before writing `SECURITY.md` — do not fall back to a placeholder reporting channel.
+If private vulnerability reporting cannot be enabled, require a real contact email from the user before writing `SECURITY.md`. Do not fall back to a placeholder reporting channel.
 
 For private repos these may 403 unless GitHub Code Security is paid for — surface and skip rather than fail.
 
@@ -206,7 +206,7 @@ Print findings; don't auto-edit. These are subtle changes the user should review
 
 ### 6. Surface the OpenSSF Best Practices Badge step
 
-Print, don't apply. Substitute `<owner>`, `<repo>`, and the project ID once registered. Read `assets/README-badge-snippet.md` and **strip the block between `<!-- BEGIN-CODEQL -->` and `<!-- END-CODEQL -->` markers when CodeQL was skipped in step 3** — the markers exist precisely so the snippet is conditionally trimmable without ambiguity.
+Print, don't apply. Substitute `<owner>`, `<repo>`, and the project ID once registered. Read `assets/README-badge-snippet.md`. When CodeQL was skipped in step 3, **strip the block between the `<!-- BEGIN-CODEQL -->` and `<!-- END-CODEQL -->` markers**. The markers exist precisely so the snippet is conditionally trimmable without ambiguity.
 
 ```text
 Register at: https://www.bestpractices.dev/en/projects/new
@@ -268,8 +268,8 @@ The summary should call out:
 
 ## References
 
-- `references/scorecard-checks.md` — full table of all 18 Scorecard checks, what they measure, and remediation pointers.
-- `references/badge-criteria.md` — OpenSSF Best Practices Badge Passing criteria mapped to repo artifacts.
-- `references/community-standards.md` — GitHub's own checklist and how each file is detected.
-- `references/dependabot.md` — `dependabot.yml` schema reference and per-ecosystem examples.
-- `references/workflow-hardening.md` — Token-Permissions and Dangerous-Workflow rules with concrete examples.
+- `references/scorecard-checks.md` — read when you explain a Scorecard check or its remediation. It holds the full table of all 18 Scorecard checks, what they measure, and remediation pointers.
+- `references/badge-criteria.md` — read before you surface the OpenSSF Best Practices Badge step. It maps the Badge Passing criteria to repo artifacts.
+- `references/community-standards.md` — read when you scaffold or report on the community files. It holds GitHub's own checklist and how each file is detected.
+- `references/dependabot.md` — read before you write or adapt `dependabot.yml`. It holds the `dependabot.yml` schema reference and per-ecosystem examples.
+- `references/workflow-hardening.md` — read when you audit or report Token-Permissions and Dangerous-Workflow findings. It holds the rules with concrete examples.

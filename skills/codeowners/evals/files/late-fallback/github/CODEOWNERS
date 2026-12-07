@@ -1,0 +1,8 @@
+# Frontend
+/frontend/ @acme/web
+
+# Infrastructure
+/infra/ @acme/platform
+
+# Fallback owners
+* @acme/maintainers

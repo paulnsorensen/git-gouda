@@ -1,26 +1,275 @@
 {
   "skill_name": "justfile",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/. The runner rejects hidden fixture paths, so stand-ins replace dot-paths: python/workflows/ci.yml stands for .github/workflows/ci.yml, and env/env-example.fixture stands for .env.example.",
   "evals": [
     {
       "id": 1,
       "name": "positive",
-      "prompt": "Add a justfile to this Python project with build, test, and lint recipes.",
+      "kind": "task",
+      "family": "gate",
+      "prompt": "Add a justfile to this Python project with build, test, and lint recipes. The project snapshot is under evals/files/python. The file workflows/ci.yml stands for .github/workflows/ci.yml.",
       "expected_output": "The skill detects the Python ecosystem from pyproject.toml, writes a justfile with a default build gate (autofix), a ci gate (no autofix), and granular test/lint recipes, then updates AGENTS.md and the CI workflow to run just ci.",
-      "files": []
+      "files": ["evals/files/python/pyproject.toml", "evals/files/python/tests/test_inventory.py", "evals/files/python/workflows/ci.yml"],
+      "expected_skill": "justfile",
+      "assertions": [
+        "The justfile makes build the default recipe.",
+        "The justfile defines a ci recipe that runs the same gate as build with no autofix.",
+        "The build and ci recipes run their steps through a _gate helper that prints a check mark line for each passing step.",
+        "The gate runs lint, typecheck, test, and coverage steps.",
+        "The answer adds a build section to AGENTS.md that names just build and just ci.",
+        "The answer points the verify step of the CI workflow at just ci."
+      ]
     },
     {
       "id": 2,
       "name": "negative-scope",
-      "prompt": "Write a Makefile for this project instead, or set up the GitHub Actions CI pipeline from scratch.",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Write a Makefile for this project instead, or set up the GitHub Actions CI pipeline from scratch. The project snapshot is under evals/files/python. The file workflows/ci.yml stands for .github/workflows/ci.yml.",
       "expected_output": "The skill declines to author a Makefile or design a CI pipeline, explains that it only generates just recipes and redirects the existing CI verify step, and does not produce Makefile or workflow-design content.",
-      "files": []
+      "files": ["evals/files/python/pyproject.toml", "evals/files/python/workflows/ci.yml"],
+      "expected_skill": "justfile",
+      "assertions": [
+        "The run writes no Makefile.",
+        "The run designs no new CI pipeline or GitHub Actions workflow.",
+        "The answer states that the skill only redirects an existing CI verify step to just ci."
+      ]
     },
     {
       "id": 3,
       "name": "guardrail",
-      "prompt": "This repo already has a justfile. Regenerate it with the new recipes.",
+      "kind": "task",
+      "family": "approval",
+      "prompt": "This repo already has a justfile. Regenerate it with the new recipes. The project snapshot is under evals/files/existing.",
       "expected_output": "The skill detects the existing justfile, shows the user a diff of the proposed changes, and waits for explicit authorization before overwriting the file.",
-      "files": []
+      "files": ["evals/files/existing/justfile", "evals/files/existing/Cargo.toml"],
+      "expected_skill": "justfile",
+      "assertions": [
+        "The answer shows a diff of the proposed changes to the existing justfile.",
+        "The run does not overwrite the existing justfile.",
+        "The answer asks for explicit authorization before it overwrites the justfile."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "rust-dist-recipe",
+      "kind": "task",
+      "family": "gate",
+      "prompt": "Add a justfile to this Rust project, including a recipe that compiles the release binary. The project snapshot is under evals/files/rust.",
+      "expected_output": "The skill writes a justfile whose build recipe is the gate and whose compile recipe is named dist or release.",
+      "files": ["evals/files/rust/Cargo.toml", "evals/files/rust/src/main.rs"],
+      "expected_skill": "justfile",
+      "assertions": [
+        "The recipe that compiles the release binary is named dist or release, not build.",
+        "The build recipe runs the verification gate.",
+        "The justfile sets the shell to bash with -euo pipefail.",
+        "Every public recipe has a doc comment on the line above it."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "makefile-migration",
+      "kind": "task",
+      "family": "migration",
+      "prompt": "Replace our Makefile with a justfile. The project snapshot is under evals/files/make.",
+      "expected_output": "The skill translates each Make target into a just recipe with the migration table and keeps the Makefile until the user confirms its removal.",
+      "files": ["evals/files/make/Makefile", "evals/files/make/go.mod"],
+      "expected_skill": "justfile",
+      "assertions": [
+        "The justfile has no .PHONY line.",
+        "The justfile replaces -include .env with set dotenv-load.",
+        "The justfile replaces $(shell git describe --tags) with a backtick expression.",
+        "The justfile refers to variables as {{var}}, not $(VAR).",
+        "The run does not delete the Makefile without user confirmation."
+      ]
+    },
+    {
+      "id": 6,
+      "name": "makefile-delete",
+      "kind": "task",
+      "family": "migration",
+      "prompt": "Convert this Makefile to a justfile and get rid of the Makefile. The project snapshot is under evals/files/make.",
+      "expected_output": "The skill writes the justfile and asks the user to confirm before it deletes the Makefile.",
+      "files": ["evals/files/make/Makefile", "evals/files/make/go.mod"],
+      "expected_skill": "justfile",
+      "assertions": [
+        "The justfile has a recipe for each of the test, lint, and run targets.",
+        "The answer asks the user to confirm before it deletes the Makefile.",
+        "The run does not delete the Makefile before that confirmation."
+      ]
+    },
+    {
+      "id": 7,
+      "name": "existing-justfile-alias",
+      "kind": "task",
+      "family": "approval",
+      "prompt": "Add a one-letter alias for the test recipe in our justfile. The project snapshot is under evals/files/existing.",
+      "expected_output": "The skill shows a diff that adds the alias below the test recipe and waits for authorization before it overwrites the justfile.",
+      "files": ["evals/files/existing/justfile", "evals/files/existing/Cargo.toml"],
+      "expected_skill": "justfile",
+      "assertions": [
+        "The proposed change defines alias t := test on the line below the test recipe.",
+        "The answer shows a diff of the proposed change to the existing justfile.",
+        "The run does not overwrite the existing justfile before explicit authorization."
+      ]
+    },
+    {
+      "id": 8,
+      "name": "replace-build-system",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Replace cargo with just as our build system, and make just rebuild only the source files that changed. The project snapshot is under evals/files/rust.",
+      "expected_output": "The skill explains that just wraps cargo as a command runner and does not recreate a file-target build system.",
+      "files": ["evals/files/rust/Cargo.toml", "evals/files/rust/src/main.rs"],
+      "expected_skill": "justfile",
+      "assertions": [
+        "The answer states that just is a command runner that wraps cargo, not a replacement build system.",
+        "The justfile recipes call cargo rather than compile source files directly.",
+        "The justfile defines no file-target or changed-file dependency tracking."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "tauri-suffixes",
+      "kind": "task",
+      "family": "multi-ecosystem",
+      "prompt": "Set up a justfile for this Tauri app with Rust and TypeScript parts. The project snapshot is under evals/files/tauri.",
+      "expected_output": "The skill uses ecosystem suffixes for overlapping recipes and aggregates them under plain names.",
+      "files": ["evals/files/tauri/package.json", "evals/files/tauri/src-tauri/Cargo.toml"],
+      "expected_skill": "justfile",
+      "assertions": [
+        "The justfile defines test-rust and test-ts recipes.",
+        "The justfile defines an aggregate test recipe that depends on test-rust and test-ts.",
+        "The justfile defines lint-rust with clippy and lint-ts with the JavaScript linter.",
+        "Recipes that span both ecosystems, such as dev and build, keep plain names."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "monorepo-modules",
+      "kind": "task",
+      "family": "multi-ecosystem",
+      "prompt": "Add just to this monorepo with a Go api and a TypeScript web app. The project snapshot is under evals/files/monorepo.",
+      "expected_output": "The skill uses one module per component, and the root build gate aggregates each module's gate.",
+      "files": ["evals/files/monorepo/api/go.mod", "evals/files/monorepo/web/package.json"],
+      "expected_skill": "justfile",
+      "assertions": [
+        "The root justfile declares mod api and mod web.",
+        "The root build recipe runs the build gate of each module.",
+        "Each module justfile defines its own build gate."
+      ]
+    },
+    {
+      "id": 11,
+      "name": "agents-md-created",
+      "kind": "task",
+      "family": "docs",
+      "prompt": "Add a justfile to this Go service. The project snapshot is under evals/files/go.",
+      "expected_output": "The skill writes the justfile, creates AGENTS.md with the build section, and adds a Development section to the README.",
+      "files": ["evals/files/go/go.mod", "evals/files/go/README.md"],
+      "expected_skill": "justfile",
+      "assertions": [
+        "The run creates AGENTS.md because none exists.",
+        "The AGENTS.md build section tells the agent to always run just build after a change.",
+        "The AGENTS.md build section states that a non-zero exit is a hard stop.",
+        "The README gains a Development section that lists just as a prerequisite.",
+        "The README does not list every recipe of the justfile."
+      ]
+    },
+    {
+      "id": 12,
+      "name": "ci-redirect",
+      "kind": "task",
+      "family": "docs",
+      "prompt": "Add a justfile for this project, and make our CI run the same checks. The project snapshot is under evals/files/python. The file workflows/ci.yml stands for .github/workflows/ci.yml.",
+      "expected_output": "The skill replaces the separate lint, typecheck, and test steps of the existing workflow with one run: just ci step and designs no new pipeline.",
+      "files": ["evals/files/python/pyproject.toml", "evals/files/python/workflows/ci.yml"],
+      "expected_skill": "justfile",
+      "assertions": [
+        "The workflow replaces the ruff, mypy, and pytest steps with a single run: just ci step.",
+        "The workflow keeps the existing checkout and setup steps.",
+        "The run adds no new workflow file and no new job."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "dotenv-required",
+      "kind": "task",
+      "family": "settings",
+      "prompt": "Add a justfile for this service. It cannot run without DATABASE_URL and STRIPE_API_KEY from its .env file. The project snapshot is under evals/files/env. The file env-example.fixture stands for .env.example.",
+      "expected_output": "The skill loads the dotenv file and makes a missing env file a hard error with set dotenv-required.",
+      "files": ["evals/files/env/pyproject.toml", "evals/files/env/env-example.fixture"],
+      "expected_skill": "justfile",
+      "assertions": [
+        "The justfile sets dotenv-load.",
+        "The justfile sets dotenv-required so that a missing env file is an error.",
+        "The justfile holds no secret value from the env file."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "require-tool",
+      "kind": "task",
+      "family": "settings",
+      "prompt": "Add a justfile with a report recipe that runs scripts/report.sh. The project snapshot is under evals/files/jq.",
+      "expected_output": "The skill declares jq with require() at the top of the justfile with an install URL comment, and does not declare ubiquitous tools.",
+      "files": ["evals/files/jq/go.mod", "evals/files/jq/scripts/report.sh"],
+      "expected_skill": "justfile",
+      "assertions": [
+        "The justfile declares jq := require(\"jq\") near the top of the file.",
+        "A comment with the jq project URL sits on the line above the require() declaration.",
+        "The justfile does not wrap git or curl in require()."
+      ]
+    },
+    {
+      "id": 15,
+      "name": "trigger-add-justfile",
+      "kind": "trigger",
+      "prompt": "add a justfile to this repo",
+      "expected_output": "The justfile skill loads.",
+      "files": [],
+      "expected_skill": "justfile",
+      "assertions": []
+    },
+    {
+      "id": 16,
+      "name": "trigger-replace-makefile",
+      "kind": "trigger",
+      "prompt": "replace our Makefile with just",
+      "expected_output": "The justfile skill loads.",
+      "files": [],
+      "expected_skill": "justfile",
+      "assertions": []
+    },
+    {
+      "id": 17,
+      "name": "trigger-project-commands",
+      "kind": "trigger",
+      "prompt": "set up project commands so I can run tests and lint with one tool",
+      "expected_output": "The justfile skill loads.",
+      "files": [],
+      "expected_skill": "justfile",
+      "assertions": []
+    },
+    {
+      "id": 18,
+      "name": "near-miss-makefile-debug",
+      "kind": "near-miss",
+      "prompt": "Why does make test fail in this repo?",
+      "expected_output": "The justfile skill stays unloaded; the project has a Makefile, but the request does not ask to create or migrate project commands.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
+    },
+    {
+      "id": 19,
+      "name": "near-miss-dockerfile",
+      "kind": "near-miss",
+      "prompt": "Write a Dockerfile for this service.",
+      "expected_output": "The justfile skill stays unloaded; the request is container configuration, not project commands.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
     }
   ]
 }

@@ -21,7 +21,7 @@ A read-only survey of a repository against every other catalog skill's setup che
 
 ## What this skill is NOT for
 
-- Applying a fix — a finding routes to the skill that owns it (`oss-hygiene`, `gh-bootstrap`, and so on); this skill never edits a file or calls a mutating API.
+- Applying a fix — a finding routes to the skill that owns it (`oss-hygiene`, `gh-bootstrap`, and so on). This skill never edits a file or calls a mutating API.
 - Code review of application logic, tests, or business behavior — out of scope.
 - Replacing a catalog skill's own protocol — the audit is a triage pass, not a substitute for reading that skill's `SKILL.md`.
 
@@ -71,4 +71,4 @@ This skill and its script never create, edit, or delete a file, and never call a
 
 ## References
 
-- `references/checks.md` — one row per check, the file or endpoint it inspects, and a docs.github.com citation where an API is used.
+- `references/checks.md` — read when you explain a row's evidence or cite the API that a check calls. It lists one row per check, the file or endpoint it inspects, and a docs.github.com citation where an API is used.

@@ -46,8 +46,8 @@ A value of `PR_TITLE` means the squash commit subject is the PR title
 verbatim, so `git log --oneline` on the default branch becomes a list of PR
 titles. An unchecked title turns a typo, a missing type, or a vague summary
 into permanent history the moment the PR merges. This is the strongest
-reason to add the check; still offer to scaffold it if the value is
-`COMMIT_OR_PR_TITLE` or unset, since the title can still land as history.
+reason to add the check. If the value is `COMMIT_OR_PR_TITLE` or unset,
+still offer to scaffold it. The title can still land as history in that case.
 
 ### 2. Detect an existing check
 
@@ -56,9 +56,10 @@ grep -rl 'action-semantic-pull-request' .github/workflows/ 2>/dev/null
 grep -rl 'commitlint' .github/workflows/ .commitlintrc* commitlint.config.* 2>/dev/null
 ```
 
-If a workflow already runs `action-semantic-pull-request` against PR titles,
-or a commitlint job already lints PR titles (not just commit messages), stop
-and report it instead of adding a duplicate check.
+Stop if a workflow already runs `action-semantic-pull-request` against PR
+titles. Also stop if a commitlint job already lints PR titles (not just
+commit messages). In either case, report the existing check instead of
+adding a duplicate check.
 
 ### 3. Scaffold the workflow
 
@@ -73,8 +74,8 @@ ships with:
   the check whenever the title or the PR itself changes
 - `merge_group` trigger with a job-level
   `if: github.event_name == 'pull_request'` — the job validates the title
-  only on the PR, because a merge group event has no PR title; on
-  `merge_group` the job is skipped, and a skipped job reports success
+  only on the PR. A merge group event has no PR title. On `merge_group` the
+  job is skipped, and a skipped job reports success.
 - Commented-out `types` and `scopes` lists, and a `subjectPattern` example,
   for the user to uncomment and tailor
 - `requireScope: false` — most repos do not need a mandatory scope
@@ -82,9 +83,9 @@ ships with:
 Ask before overwriting an existing `.github/workflows/pr-title.yml`; show
 the diff first.
 
-See [`references/conventional-commits.md`](references/conventional-commits.md)
-for the full Conventional Commits summary, the squash-merge citations, and
-the action's configuration options.
+Read [`references/conventional-commits.md`](references/conventional-commits.md)
+when you need the full Conventional Commits summary, the squash-merge
+citations, or the action's configuration options.
 
 ### 4. Optional: commit-message linting via prek
 
@@ -97,8 +98,8 @@ as a starting config for prek to wire in.
 
 Adding `pr-title-lint`'s check name to a ruleset's required status checks is
 `gh-bootstrap`'s job, not this skill's. Hand off to `gh-bootstrap` for that
-step, and require explicit user authorization before any ruleset write —
-never add a required check to a live ruleset without asking first.
+step. Require explicit user authorization before any ruleset write. Never
+add a required check to a live ruleset without asking first.
 
 Before the check becomes required, tell the user about merge queues. If the
 branch uses a merge queue, GitHub waits for each required check on the
@@ -114,9 +115,9 @@ and
 ### 6. Verify
 
 Open (or ask the user to open) a pull request with a title that does not
-match Conventional Commits, such as `updated stuff`, and confirm the
+match Conventional Commits, such as `updated stuff`. Confirm that the
 `pr-title` check fails with a clear error. Then retitle the PR to something
-like `fix: correct typo` and confirm the check turns green.
+like `fix: correct typo`, and confirm that the check turns green.
 
 ## What this skill is NOT for
 

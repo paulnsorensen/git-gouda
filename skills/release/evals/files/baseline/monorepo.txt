@@ -1,0 +1,10 @@
+$ git ls-files '*package.json'
+package.json
+packages/cli/package.json
+packages/core/package.json
+packages/web/package.json
+$ git tag --sort=-v:refname | head -4
+@example/web@3.0.1
+@example/core@1.4.0
+@example/cli@2.1.0
+@example/cli@2.0.0

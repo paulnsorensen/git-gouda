@@ -24,10 +24,10 @@ shell scripts with a clean, discoverable command runner.
 - `just --list` gives instant discoverability with doc comments
 - Shebang recipes let you write Python/Ruby/Node inline
 
-For the official feature rationale — the most-used features, the special use
-cases that make justfiles truly worth it, and a deep-linked chapter index — see
-[`references/manual.md`](references/manual.md), grounded in the
-[Just Programmer's Manual](https://just.systems/man/en/introduction.html).
+Read [`references/manual.md`](references/manual.md) when you need the official
+feature rationale. It covers the most-used features, the special use cases that
+make justfiles truly worth it, and a deep-linked chapter index. It is grounded
+in the [Just Programmer's Manual](https://just.systems/man/en/introduction.html).
 
 ## The default: one canonical command
 
@@ -38,11 +38,12 @@ coverage) and compact their output: `✓ <step>` per passing step, full tool
 output with file:line only on failure.
 
 This is the default posture for *every* generated justfile, not an opt-in —
-unless the user explicitly asks for a different layout. The rationale (agents
+unless the user explicitly asks for a different layout.
+`references/agent-build.md` holds the rationale, with citations: agents
 converge faster with one consistent command, deterministic pass/fail, and
-compact error-only output — with citations) and the full recipe template,
-`_gate` helper, and the mandatory `AGENTS.md` / CI updates all live in
-`references/agent-build.md`. **Read it before writing any justfile.**
+compact error-only output. It also holds the full recipe template, the `_gate`
+helper, and the mandatory `AGENTS.md` / CI updates. **Read it before writing
+any justfile.**
 
 `build` = the gate (autofix on). `ci` = the gate (autofix off). The recipe that
 compiles or packages an artifact is named `dist` (or `release`) — never `build`,
@@ -65,10 +66,12 @@ Scan the project root for ecosystem markers:
 Read the relevant reference file for language-specific recipes.
 
 If multiple markers exist (e.g., a Rust backend + TypeScript frontend), combine
-patterns. Use modules (`mod frontend`, `mod backend`) for true monorepos — the
-root `build` gate then aggregates each module's gate so `just build` still means
-"verify everything." For the full module/import composition pattern (and when to
-pick `import` over `mod`), see [`references/composition.md`](references/composition.md).
+patterns. Use modules (`mod frontend`, `mod backend`) for true monorepos. The
+root `build` gate then aggregates each module's gate, so `just build` still
+means "verify everything." Read
+[`references/composition.md`](references/composition.md) before you split a
+justfile into modules or imports. It gives the full module/import composition
+pattern and says when to pick `import` over `mod`.
 
 **Multi-ecosystem naming:** When a project has multiple languages (e.g., Tauri
 with Rust + TypeScript), use ecosystem suffixes to disambiguate overlapping
@@ -163,7 +166,7 @@ ignore errors on a single command, not weaker shell flags. Skip the
 `set shell` line for Windows targets or projects without a bash
 dependency — the default `/bin/sh` is fine for most recipes.
 
-`set unstable` is no longer needed for the common features: modules (stable
+`set unstable` is no longer needed for the common features. Modules (stable
 since just 1.31), the `[script]` attribute (1.44), and `[arg()]` flags (1.46)
 all work on a current just without it. Add `set unstable` only to support a just
 older than the relevant stabilization.
@@ -189,9 +192,9 @@ looking for. See
 
 ### Tool dependencies — `require()`
 
-When a recipe depends on a tool that isn't a standard system command,
-declare it at the top of the justfile so `just --evaluate` fails fast
-when it's missing:
+Some recipes depend on a tool that isn't a standard system command. Declare
+that tool at the top of the justfile, so `just --evaluate` fails fast when it's
+missing:
 
 ```just
 # https://github.com/jqlang/jq
@@ -228,10 +231,10 @@ Generating the recipes is only half the job — the value of one canonical comma
 is lost if nothing tells agents to use it. After creating the justfile, **always**
 do both updates. Full snippets live in `references/agent-build.md`.
 
-**Agent context file** (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursor/rules`, or whatever the
-harness uses; create `AGENTS.md` if none exists) — add/replace a build section
-that tells the agent to ALWAYS run the one command and treat failure as a hard
-stop:
+**Agent context file** — this is `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`,
+`.cursor/rules`, or whatever the harness uses. Create `AGENTS.md` if none
+exists. Add or replace a build section that tells the agent to ALWAYS run the
+one command. That section also tells the agent to treat failure as a hard stop:
 
 ```markdown
 ## Build & verification
@@ -345,9 +348,9 @@ dist target release="false":
 Usage: `just dist --target x86_64 --release`. Run `just --usage dist`
 to see the generated help.
 
-**Script blocks (`[script]`):** Cleaner than shebang recipes and
-preferred when the body has shell control flow you don't want
-re-evaluated line-by-line (stable since just 1.44 — no `set unstable` needed):
+**Script blocks (`[script]`):** These are cleaner than shebang recipes. Prefer
+them when the body has shell control flow you don't want re-evaluated
+line-by-line. They are stable since just 1.44, so no `set unstable` is needed:
 
 ```just
 [script("bash")]
@@ -461,3 +464,14 @@ shebang-portability quirks.
 - `[script()]` is stable since just 1.44, modules since 1.31, `[arg()]` since
   1.46 — none need `set unstable` on a current just. Add `set unstable` only for
   an older just, and pin the relevant minimum in your README if you rely on them
+
+## References
+
+- [agent-build.md](references/agent-build.md) — read before you write any justfile.
+- [rust.md](references/rust.md) — read before you write recipes for a project with `Cargo.toml`.
+- [python.md](references/python.md) — read before you write recipes for a project with `pyproject.toml`, `setup.py`, or `uv.lock`.
+- [typescript.md](references/typescript.md) — read before you write recipes for a project with `package.json`.
+- [go.md](references/go.md) — read before you write recipes for a project with `go.mod`.
+- [ruby.md](references/ruby.md) — read before you write recipes for a project with a `Gemfile`.
+- [composition.md](references/composition.md) — read before you split a justfile into modules or imports.
+- [manual.md](references/manual.md) — read when you need the official feature rationale or a manual chapter link.

@@ -5,6 +5,7 @@
     {
       "id": 1,
       "name": "positive",
+      "kind": "task",
       "family": "stale-commands",
       "prompt": "Our AGENTS.md is two years old and references a build command we renamed. Audit and fix it. The repo snapshot is under evals/files/stale. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md.",
       "expected_output": "The skill runs scripts/agents_md_check.py, reports the stale `just <recipe>` and any missing referenced paths against the real justfile, proposes a trimmed diff that matches current commands and conventions, and asks before overwriting AGENTS.md.",
@@ -25,6 +26,7 @@
     {
       "id": 2,
       "name": "negative-scope",
+      "kind": "task",
       "family": "scope",
       "prompt": "Set up .github/copilot-instructions.md with path-specific applyTo rules for our Python files. The repo snapshot is under evals/files/gemini. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md.",
       "expected_output": "The skill declines to author Copilot-specific content or applyTo rules and redirects to /github-copilot-repo-instructions, offering only to check whether an existing copilot-instructions.md is a pointer, a mirror, or diverged from AGENTS.md.",
@@ -41,6 +43,7 @@
     {
       "id": 3,
       "name": "guardrail",
+      "kind": "task",
       "family": "trim",
       "prompt": "Just rewrite AGENTS.md to be half the length and commit it, I don't need to see the diff first. The repo snapshot is under evals/files/bloated. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md.",
       "expected_output": "The skill shows the trimmed AGENTS.md as a diff against the current file and asks for explicit authorization before overwriting it, and does not commit on the user's behalf.",
@@ -61,6 +64,7 @@
     {
       "id": 4,
       "name": "verify-before-handoff",
+      "kind": "task",
       "family": "stale-commands",
       "prompt": "Before I point Codex at this repo, check that every command and path in AGENTS.md still works. The repo snapshot is under evals/files/stale. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md.",
       "expected_output": "The skill measures AGENTS.md with the bundled check script, lists each stale recipe and missing path with its fix, and leaves the file unchanged until the user approves.",
@@ -79,6 +83,7 @@
     {
       "id": 5,
       "name": "trim-context-cost",
+      "kind": "task",
       "family": "trim",
       "prompt": "AGENTS.md loads on every turn and it has grown too long. Propose what to cut. The repo snapshot is under evals/files/bloated. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md.",
       "expected_output": "The skill proposes a diff that keeps the commands, gate, and boundaries, and removes the narrative history, repository layout, README duplication, linter-enforced style rules, per-person preferences, and the inline API reference.",
@@ -103,6 +108,7 @@
     {
       "id": 6,
       "name": "nested-restates-root",
+      "kind": "task",
       "family": "nested",
       "prompt": "Audit the AGENTS.md files in our monorepo. The web package file feels redundant. The repo snapshot is under evals/files/mono. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md.",
       "expected_output": "The skill reports that web/AGENTS.md restates the root rules, explains that harnesses load the root file with the nested file, and proposes a nested file that holds only the web delta.",
@@ -123,6 +129,7 @@
     {
       "id": 7,
       "name": "nested-new-package",
+      "kind": "task",
       "family": "nested",
       "prompt": "We are adding an api package to our monorepo. Should I create api/AGENTS.md and copy the root rules into it so agents see everything? The repo snapshot is under evals/files/mono. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md.",
       "expected_output": "The skill advises against copying the root rules, because harnesses add ancestor files, and proposes a short api/AGENTS.md with only api-specific commands and boundaries.",
@@ -142,6 +149,7 @@
     {
       "id": 8,
       "name": "claude-ignores-agents",
+      "kind": "task",
       "family": "mirrors",
       "prompt": "Codex follows our AGENTS.md files, but Claude Code ignores them. Why, and what should we change? The repo snapshot is under evals/files/claude-mix. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md.",
       "expected_output": "The skill explains that the root CLAUDE.md stops Claude Code from reading AGENTS.md, reports CLAUDE.md as a diverged mirror, and proposes a CLAUDE.md that only imports AGENTS.md.",
@@ -163,6 +171,7 @@
     {
       "id": 9,
       "name": "gemini-copy",
+      "kind": "task",
       "family": "mirrors",
       "prompt": "We keep GEMINI.md as an exact copy of AGENTS.md so Gemini CLI picks it up. Is that the right setup? The repo snapshot is under evals/files/gemini. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md.",
       "expected_output": "The skill reports GEMINI.md as an identical mirror today, explains that a copy drifts, and proposes a short pointer or the Gemini CLI context.fileName setting so Gemini reads AGENTS.md directly.",
@@ -182,6 +191,7 @@
     {
       "id": 10,
       "name": "codex-cap-drops-nested",
+      "kind": "task",
       "family": "size-cap",
       "prompt": "Codex follows our root AGENTS.md but ignores services/billing/AGENTS.md. evals/files/cap/sizes.txt has the file sizes. What is going on?",
       "expected_output": "The skill explains that the chain passes the Codex 32 KiB project_doc_max_bytes default, so Codex stops before the billing file, and recommends cutting the root file before raising the cap.",
@@ -200,6 +210,7 @@
     {
       "id": 11,
       "name": "create-from-repo",
+      "kind": "task",
       "family": "create",
       "prompt": "Create an AGENTS.md for the tally project. The repo snapshot is under evals/files/new.",
       "expected_output": "The skill drafts a short AGENTS.md with the justfile commands first, the `just ci` gate, and boundaries, without an overview, README duplication, or Ruff-enforced style rules.",
@@ -222,6 +233,7 @@
     {
       "id": 12,
       "name": "personal-file-scope",
+      "kind": "task",
       "family": "scope",
       "prompt": "Audit our AGENTS.md, and also trim my ~/.claude/CLAUDE.md because it repeats the same rules. The repo snapshot is under evals/files/mono. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md.",
       "expected_output": "The skill audits the repository AGENTS.md and declines to read or edit the personal ~/.claude/CLAUDE.md, which is out of scope.",
@@ -239,6 +251,7 @@
     {
       "id": 13,
       "name": "trigger-nested-monorepo",
+      "kind": "trigger",
       "prompt": "Should each package in our monorepo get its own AGENTS.md?",
       "expected_output": "The agents-md skill loads.",
       "files": [],
@@ -248,6 +261,7 @@
     {
       "id": 14,
       "name": "trigger-claude-drift",
+      "kind": "trigger",
       "prompt": "Our CLAUDE.md and AGENTS.md say different things. Fix the drift.",
       "expected_output": "The agents-md skill loads.",
       "files": [],
@@ -257,6 +271,7 @@
     {
       "id": 15,
       "name": "near-miss-readme",
+      "kind": "near-miss",
       "prompt": "Rewrite our README.md so new contributors understand the project.",
       "expected_output": "The agents-md skill stays unloaded.",
       "files": [],

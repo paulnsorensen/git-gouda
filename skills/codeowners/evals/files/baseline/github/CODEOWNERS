@@ -1,0 +1,5 @@
+# Fallback owners
+* @acme/maintainers
+
+# Frontend
+/frontend/ @acme/web

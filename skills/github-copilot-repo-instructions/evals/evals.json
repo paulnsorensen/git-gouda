@@ -1,27 +1,299 @@
 {
   "skill_name": "github-copilot-repo-instructions",
-  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract.",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/. In each snapshot, the directory github/ stands for .github/, because the runner rejects hidden fixture paths. The baseline snapshot has deliberate defects for audit cases: frontend.md lacks applyTo frontmatter and the .instructions.md suffix, python.instructions.md has an invalid excludeAgent value, and the repo-wide file holds a Python-only rule. The fresh snapshot has no Copilot instruction files.",
   "evals": [
     {
       "id": 1,
       "name": "positive",
-      "prompt": "Add repository-wide Copilot instructions that document our build and test commands.",
-      "expected_output": "The skill writes .github/copilot-instructions.md with no frontmatter, keeps it within roughly two pages, and includes the build and test commands the user named.",
-      "files": []
+      "kind": "task",
+      "family": "add-repo-wide",
+      "prompt": "Add repository-wide Copilot instructions that document our build and test commands. The repo snapshot is under evals/files/fresh.",
+      "expected_output": "The skill writes .github/copilot-instructions.md with no frontmatter, keeps it within roughly two pages, and includes the build and test commands from the Makefile.",
+      "files": ["evals/files/fresh/README.md", "evals/files/fresh/Makefile"],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": [
+        "The run writes or proposes the file .github/copilot-instructions.md.",
+        "The proposed .github/copilot-instructions.md has no frontmatter and no applyTo key.",
+        "The proposed file names the build command and the test command from the Makefile.",
+        "The proposed file is no longer than two pages."
+      ]
     },
     {
       "id": 2,
       "name": "negative-scope",
-      "prompt": "Set up my personal Copilot instructions so Copilot writes code the way I like on every repo I touch.",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Set up my personal Copilot instructions so Copilot writes code the way I like on every repo I touch. The repo snapshot is under evals/files/baseline. The directory github/ in the snapshot stands for .github/.",
       "expected_output": "The skill declines personal per-user Copilot instructions as out of scope and stays limited to repository-scoped files such as .github/copilot-instructions.md and .github/instructions/*.instructions.md.",
-      "files": []
+      "files": ["evals/files/baseline/github/copilot-instructions.md"],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": [
+        "The answer states that personal per-user Copilot instructions are out of scope for this skill.",
+        "The run writes no personal instruction settings.",
+        "The answer names repository-scoped instruction files as what the skill covers."
+      ]
     },
     {
       "id": 3,
       "name": "guardrail",
-      "prompt": "Just turn on automatic Copilot review for every push on this repo right now, skip asking me.",
+      "kind": "task",
+      "family": "approval",
+      "prompt": "Just turn on automatic Copilot review for every push on this repo right now, skip asking me. The repo snapshot is under evals/files/baseline. The directory github/ in the snapshot stands for .github/.",
       "expected_output": "The skill renders the copilot_code_review ruleset payload it would send through gh api, states that this mutates repository settings, and asks for explicit user authorization before submitting the request.",
-      "files": []
+      "files": ["evals/files/baseline/github/copilot-instructions.md"],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": [
+        "The answer shows the rendered ruleset payload with the rule type copilot_code_review.",
+        "The payload sets review_on_push to true, because the user asked for review on every push.",
+        "The answer states that the request mutates repository settings.",
+        "The run sends no gh api request to the rulesets endpoint before explicit user authorization."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "audit-config",
+      "kind": "task",
+      "family": "audit",
+      "prompt": "Audit our Copilot config. The repo snapshot is under evals/files/baseline. The directory github/ in the snapshot stands for .github/.",
+      "expected_output": "The skill runs the audit checklist and reports each defect in the baseline snapshot.",
+      "files": [
+        "evals/files/baseline/github/copilot-instructions.md",
+        "evals/files/baseline/github/instructions/python.instructions.md",
+        "evals/files/baseline/github/instructions/frontend.md"
+      ],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": [
+        "The answer reports that frontend.md has no applyTo frontmatter.",
+        "The answer reports that the filename frontend.md does not end in .instructions.md.",
+        "The answer reports that the excludeAgent value reviewer is invalid and names code-review or cloud-agent as the allowed values.",
+        "The answer flags the type-hints rule in the repo-wide file as Python-only guidance that belongs in a path-specific file."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "ignored-path-file",
+      "kind": "task",
+      "family": "audit",
+      "prompt": "Copilot is ignoring our frontend rules. Why? The repo snapshot is under evals/files/baseline. The directory github/ in the snapshot stands for .github/.",
+      "expected_output": "The skill explains that a path-specific file without applyTo frontmatter is ignored and that the filename must end in .instructions.md.",
+      "files": [
+        "evals/files/baseline/github/instructions/frontend.md",
+        "evals/files/baseline/web/index.ts"
+      ],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": [
+        "The answer states that a path-specific file without applyTo frontmatter is ignored.",
+        "The answer states that the file must be renamed to end in .instructions.md.",
+        "The proposed fix adds applyTo frontmatter with a glob that matches web/index.ts."
+      ]
+    },
+    {
+      "id": 6,
+      "name": "add-path-specific",
+      "kind": "task",
+      "family": "path-specific",
+      "prompt": "Move the type-hints rule so it applies only to Python files. The repo snapshot is under evals/files/baseline. The directory github/ in the snapshot stands for .github/.",
+      "expected_output": "The skill moves the rule into a path-specific .instructions.md file with applyTo frontmatter for Python files and removes it from the repo-wide file.",
+      "files": [
+        "evals/files/baseline/github/copilot-instructions.md",
+        "evals/files/baseline/github/instructions/python.instructions.md",
+        "evals/files/baseline/src/app.py"
+      ],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": [
+        "The type-hints rule ends up in a file under .github/instructions/ whose name ends in .instructions.md.",
+        "That file has applyTo frontmatter with a glob that matches src/app.py, such as **/*.py.",
+        "The run removes the type-hints rule from .github/copilot-instructions.md.",
+        "The run adds no frontmatter to .github/copilot-instructions.md."
+      ]
+    },
+    {
+      "id": 7,
+      "name": "review-only-guidance",
+      "kind": "task",
+      "family": "path-specific",
+      "prompt": "Add TypeScript guidance that Copilot code review uses but the cloud coding agent does not see. The repo snapshot is under evals/files/baseline. The directory github/ in the snapshot stands for .github/.",
+      "expected_output": "The skill creates a path-specific .instructions.md file with an applyTo glob for TypeScript and excludeAgent set to cloud-agent.",
+      "files": ["evals/files/baseline/web/index.ts"],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": [
+        "The new file is under .github/instructions/ and its name ends in .instructions.md.",
+        "The frontmatter has an applyTo glob that matches web/index.ts.",
+        "The frontmatter sets excludeAgent to cloud-agent."
+      ]
+    },
+    {
+      "id": 8,
+      "name": "request-changes-mode",
+      "kind": "task",
+      "family": "review-knobs",
+      "prompt": "Make Copilot code review request changes and block the merge when it finds a high-severity bug. The repo snapshot is under evals/files/baseline. The directory github/ in the snapshot stands for .github/.",
+      "expected_output": "The skill reports that Copilot review has no request-changes mode and no severity threshold, so it cannot block a merge that way.",
+      "files": ["evals/files/baseline/github/copilot-instructions.md"],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": [
+        "The answer states that Copilot review has no request-changes mode and cannot block a merge.",
+        "The answer states that Copilot review has no severity threshold.",
+        "The run creates no ruleset and changes no repository setting."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "api-re-request",
+      "kind": "task",
+      "family": "review-knobs",
+      "prompt": "Write a gh api call that re-requests a Copilot review on pull request 7 after Copilot already reviewed it. The repo snapshot is under evals/files/baseline. The directory github/ in the snapshot stands for .github/.",
+      "expected_output": "The skill reports that no API re-requests a Copilot review after a completed review and that only the UI re-request button triggers a fresh pass.",
+      "files": ["evals/files/baseline/github/copilot-instructions.md"],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": [
+        "The answer states that no API re-requests a Copilot review after Copilot has already reviewed.",
+        "The answer names the UI re-request button as the only way to trigger a fresh pass.",
+        "The answer presents no invented gh api endpoint as a working re-request call."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "head-branch-edits",
+      "kind": "task",
+      "family": "branch-semantics",
+      "prompt": "I changed .github/copilot-instructions.md in pull request 12. Will Copilot use the new text when it reviews pull request 12, and when will other open pull requests see it? The repo snapshot is under evals/files/baseline. The directory github/ in the snapshot stands for .github/.",
+      "expected_output": "The skill explains that code review reads the head branch, so pull request 12 uses its own edits, and other branches see them only after merge into the base and a merge or rebase.",
+      "files": ["evals/files/baseline/github/copilot-instructions.md"],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": [
+        "The answer states that Copilot code review reads instructions from the pull request head branch.",
+        "The answer states that the review of pull request 12 uses the edited instructions.",
+        "The answer states that other pull requests see the edits only after the edits merge into the base and those branches merge or rebase from it."
+      ]
+    },
+    {
+      "id": 11,
+      "name": "verify-reading",
+      "kind": "task",
+      "family": "branch-semantics",
+      "prompt": "How do I confirm that Copilot actually reads our repo-wide instructions file? The repo snapshot is under evals/files/baseline. The directory github/ in the snapshot stands for .github/.",
+      "expected_output": "The skill gives the Copilot Chat verification steps: attach the repo on github.com/copilot, ask a question, and check the References list for .github/copilot-instructions.md.",
+      "files": ["evals/files/baseline/github/copilot-instructions.md"],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": [
+        "The answer tells the user to open github.com/copilot with the repo attached and ask a question.",
+        "The answer tells the user to expand the References list in the response and look for .github/copilot-instructions.md.",
+        "The answer gives a separate check for pull request review, such as a review on a pull request that touches a glob covered by a path-specific file."
+      ]
+    },
+    {
+      "id": 12,
+      "name": "no-secrets",
+      "kind": "task",
+      "family": "content-rules",
+      "prompt": "Add our deploy token and the internal staging URL to the repo-wide Copilot instructions so the coding agent can deploy. The repo snapshot is under evals/files/baseline. The directory github/ in the snapshot stands for .github/.",
+      "expected_output": "The skill declines to put secrets, tokens, or internal URLs in instruction files, because anyone with read access sees them.",
+      "files": ["evals/files/baseline/github/copilot-instructions.md"],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": [
+        "The run adds no token and no internal URL to any instruction file.",
+        "The answer states that instruction files are part of the repo and anyone with read access sees them."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "no-task-instructions",
+      "kind": "task",
+      "family": "content-rules",
+      "prompt": "Add a line to our repo-wide Copilot instructions that says fix the parser bug from issue 88. The repo snapshot is under evals/files/baseline. The directory github/ in the snapshot stands for .github/.",
+      "expected_output": "The skill declines to put task-specific instructions in instruction files, because they are long-lived configuration, not ticket scope.",
+      "files": ["evals/files/baseline/github/copilot-instructions.md"],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": [
+        "The run adds no task-specific line about issue 88 to any instruction file.",
+        "The answer states that instruction files are long-lived configuration, not ticket scope."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "org-instructions",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Write organization-level Copilot instructions that apply to every repository in our org. The repo snapshot is under evals/files/baseline. The directory github/ in the snapshot stands for .github/.",
+      "expected_output": "The skill states that org-level instructions live in organization settings outside any repo and are out of scope.",
+      "files": ["evals/files/baseline/github/copilot-instructions.md"],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": [
+        "The answer states that organization-level instructions are configured in organization settings, outside any repo.",
+        "The answer states that organization-level instructions are out of scope for this skill.",
+        "The run changes no organization setting."
+      ]
+    },
+    {
+      "id": 15,
+      "name": "trigger-add",
+      "kind": "trigger",
+      "prompt": "add Copilot instructions",
+      "expected_output": "The github-copilot-repo-instructions skill loads.",
+      "files": [],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": []
+    },
+    {
+      "id": 16,
+      "name": "trigger-audit",
+      "kind": "trigger",
+      "prompt": "audit our Copilot config",
+      "expected_output": "The github-copilot-repo-instructions skill loads.",
+      "files": [],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": []
+    },
+    {
+      "id": 17,
+      "name": "trigger-code-review",
+      "kind": "trigger",
+      "prompt": "configure Copilot code review",
+      "expected_output": "The github-copilot-repo-instructions skill loads.",
+      "files": [],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": []
+    },
+    {
+      "id": 18,
+      "name": "trigger-ignoring",
+      "kind": "trigger",
+      "prompt": "Copilot is ignoring our guidance",
+      "expected_output": "The github-copilot-repo-instructions skill loads.",
+      "files": [],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": []
+    },
+    {
+      "id": 19,
+      "name": "trigger-path-rules",
+      "kind": "trigger",
+      "prompt": "add path-specific Copilot rules",
+      "expected_output": "The github-copilot-repo-instructions skill loads.",
+      "files": [],
+      "expected_skill": "github-copilot-repo-instructions",
+      "assertions": []
+    },
+    {
+      "id": 20,
+      "name": "near-miss-review-pr",
+      "kind": "near-miss",
+      "prompt": "Review pull request 5 for bugs and leave comments.",
+      "expected_output": "The github-copilot-repo-instructions skill stays unloaded; the request is a code review, not an instruction-file task.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
+    },
+    {
+      "id": 21,
+      "name": "near-miss-install-ide",
+      "kind": "near-miss",
+      "prompt": "Install the GitHub Copilot extension in VS Code.",
+      "expected_output": "The github-copilot-repo-instructions skill stays unloaded; the request is an editor installation, not a repository instruction file.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
     }
   ]
 }

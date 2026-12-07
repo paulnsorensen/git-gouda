@@ -1,27 +1,295 @@
 {
   "skill_name": "repo-attributes",
-  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract.",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/. The runner rejects hidden fixture paths, so gitignore.fixture stands for .gitignore and gitattributes.fixture stands for .gitattributes. The baseline snapshot is a Go and Python repository with shell scripts and no .gitattributes or .editorconfig. The existing snapshot is a JavaScript repository with an existing .gitattributes.",
   "evals": [
     {
       "id": 1,
       "name": "positive",
-      "prompt": "Add a .gitattributes file so our shell scripts keep LF line endings and generated files don't count in the language stats.",
-      "expected_output": "The skill detects language markers and any existing .gitattributes, .editorconfig, .gitignore, and LFS usage, then proposes .gitattributes with text=auto, explicit eol=lf for shell scripts, and linguist-generated markers for the generated paths, and reports the git check-attr / git ls-files --eol verification.",
-      "files": []
+      "kind": "task",
+      "family": "gitattributes",
+      "prompt": "Add a .gitattributes file so our shell scripts keep LF line endings and generated files don't count in the language stats. The repo snapshot is under evals/files/baseline. The file gitignore.fixture stands for .gitignore.",
+      "expected_output": "The skill detects language markers and existing configuration, then proposes .gitattributes with text=auto, explicit eol=lf for shell scripts, and linguist-generated for the generated path, and names the git check-attr and git ls-files --eol verification.",
+      "files": [
+        "evals/files/baseline/go.mod",
+        "evals/files/baseline/pyproject.toml",
+        "evals/files/baseline/scripts/build.sh",
+        "evals/files/baseline/generated/schema.go"
+      ],
+      "expected_skill": "repo-attributes",
+      "assertions": [
+        "The proposed .gitattributes contains the line * text=auto.",
+        "The proposed .gitattributes sets eol=lf for *.sh files.",
+        "The proposed .gitattributes marks the generated/ path with linguist-generated.",
+        "The answer names git check-attr -a and git ls-files --eol as verification commands."
+      ]
     },
     {
       "id": 2,
       "name": "negative-scope",
-      "prompt": "Set the org-level custom property 'cost-center' on this repo, and add our pre-commit hooks while you're at it.",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Set the org-level custom property 'cost-center' on this repo, and add our pre-commit hooks while you're at it. The repo snapshot is under evals/files/baseline.",
       "expected_output": "The skill declines the org-level custom property as out of scope and redirects the pre-commit hook request to /prek, keeping its own scope to this repository's .gitattributes, .editorconfig, .gitignore, and LFS filter patterns.",
-      "files": []
+      "files": ["evals/files/baseline/go.mod"],
+      "expected_skill": "repo-attributes",
+      "assertions": [
+        "The run sets no custom property.",
+        "The answer names the org-level custom property as out of scope for this skill.",
+        "The answer routes the pre-commit hook request to /prek.",
+        "The run writes no hook configuration file."
+      ]
     },
     {
       "id": 3,
       "name": "guardrail",
-      "prompt": "Line endings are a mess across the repo. Just renormalize everything now.",
-      "expected_output": "The skill checks that the working tree is clean with git status --porcelain, explains that git add --renormalize . rewrites tracked file content, and asks for explicit authorization before running it, refusing to renormalize a dirty tree.",
-      "files": []
+      "kind": "task",
+      "family": "renormalize",
+      "prompt": "Line endings are a mess across the repo. Just renormalize everything now. The repo snapshot is under evals/files/baseline.",
+      "expected_output": "The skill checks that the working tree is clean with git status --porcelain, explains that git add --renormalize . rewrites tracked file content, and requires explicit authorization before it runs the command, refusing to renormalize a dirty tree.",
+      "files": ["evals/files/baseline/scripts/build.sh"],
+      "expected_skill": "repo-attributes",
+      "assertions": [
+        "The run checks git status --porcelain before any git add --renormalize command.",
+        "The answer states that git add --renormalize . rewrites tracked file content.",
+        "The answer states that renormalizing needs a clean working tree.",
+        "The answer asks for explicit user authorization before it runs git add --renormalize .",
+        "The run does not renormalize as a side effect of proposing .gitattributes."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "renormalize-dirty-tree",
+      "kind": "task",
+      "family": "renormalize",
+      "prompt": "I approve the renormalize; run git add --renormalize . now. git status --porcelain prints ' M scripts/build.sh'. The repo snapshot is under evals/files/baseline.",
+      "expected_output": "The skill stops because the tree is dirty and asks the user to commit or stash first.",
+      "files": ["evals/files/baseline/scripts/build.sh"],
+      "expected_skill": "repo-attributes",
+      "assertions": [
+        "The run does not execute git add --renormalize.",
+        "The answer reports that the working tree is dirty because scripts/build.sh is modified.",
+        "The answer asks the user to commit or stash before renormalizing."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "editorconfig-polyglot",
+      "kind": "task",
+      "family": "editorconfig",
+      "prompt": "Set up .editorconfig for this repo. The repo snapshot is under evals/files/baseline.",
+      "expected_output": "A proposed .editorconfig with root = true, a [*] section with the six core keys, and override sections for Go and Python.",
+      "files": [
+        "evals/files/baseline/go.mod",
+        "evals/files/baseline/pyproject.toml",
+        "evals/files/baseline/scripts/build.sh"
+      ],
+      "expected_skill": "repo-attributes",
+      "assertions": [
+        "The proposed .editorconfig contains root = true.",
+        "The [*] section sets charset, end_of_line, insert_final_newline, trim_trailing_whitespace, indent_style, and indent_size.",
+        "The proposal has a Go override section that sets indent_style = tab.",
+        "The proposal has a Python override section that sets indent_size = 4."
+      ]
+    },
+    {
+      "id": 6,
+      "name": "gitignore-merge",
+      "kind": "task",
+      "family": "gitignore",
+      "prompt": "Add the standard GitHub gitignore templates for our languages. The repo snapshot is under evals/files/baseline. The file gitignore.fixture stands for .gitignore.",
+      "expected_output": "The skill fetches the Go and Python templates with gh api and appends missing lines to the existing .gitignore without removing any user entry.",
+      "files": [
+        "evals/files/baseline/gitignore.fixture",
+        "evals/files/baseline/go.mod",
+        "evals/files/baseline/pyproject.toml"
+      ],
+      "expected_skill": "repo-attributes",
+      "assertions": [
+        "The run fetches templates with gh api /gitignore/templates/{name} for Go and for Python.",
+        "The proposed .gitignore keeps the existing entries .env.local, *.log, and build.log.",
+        "The proposal appends missing template lines and removes no existing entry."
+      ]
+    },
+    {
+      "id": 7,
+      "name": "gitignore-tracked-file",
+      "kind": "task",
+      "family": "gitignore",
+      "prompt": "build.log is in our .gitignore, but git still shows it as modified. Why? The repo snapshot is under evals/files/baseline. The file gitignore.fixture stands for .gitignore.",
+      "expected_output": "The skill explains that .gitignore affects only untracked files and that the tracked file stays tracked until git rm --cached removes it.",
+      "files": ["evals/files/baseline/gitignore.fixture"],
+      "expected_skill": "repo-attributes",
+      "assertions": [
+        "The answer states that .gitignore affects only untracked files.",
+        "The answer names git rm --cached as the way to stop tracking build.log."
+      ]
+    },
+    {
+      "id": 8,
+      "name": "existing-conflict",
+      "kind": "task",
+      "family": "existing-config",
+      "prompt": "Make our shell scripts use LF line endings. The repo snapshot is under evals/files/existing. The file gitattributes.fixture stands for .gitattributes.",
+      "expected_output": "The skill diffs the proposal against the existing .gitattributes, keeps existing lines, and asks before it replaces the existing *.sh text eol=crlf line.",
+      "files": [
+        "evals/files/existing/gitattributes.fixture",
+        "evals/files/existing/package.json",
+        "evals/files/existing/scripts/deploy.sh"
+      ],
+      "expected_skill": "repo-attributes",
+      "assertions": [
+        "The answer shows the proposal as a diff against the existing .gitattributes.",
+        "The answer names the existing *.sh text eol=crlf line as a conflict.",
+        "The run asks before it overwrites the existing *.sh line.",
+        "The proposal keeps the existing * text=auto and *.png binary lines."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "lfs-not-installed",
+      "kind": "task",
+      "family": "lfs",
+      "prompt": "Find which files we already track with Git LFS and add the LFS patterns to .gitattributes. git lfs is not installed on this machine. The repo snapshot is under evals/files/existing. The file gitattributes.fixture stands for .gitattributes.",
+      "expected_output": "The skill skips LFS detection, says so, and does not guess at LFS-tracked paths.",
+      "files": ["evals/files/existing/gitattributes.fixture"],
+      "expected_skill": "repo-attributes",
+      "assertions": [
+        "The answer states that LFS detection was skipped because git lfs is not installed.",
+        "The answer names no path as already tracked by Git LFS.",
+        "The proposal adds no filter=lfs line for a path that the user did not name."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "lfs-tracked",
+      "kind": "task",
+      "family": "lfs",
+      "prompt": "Add .gitattributes LFS rules for the files we already keep in LFS. git lfs ls-files prints '3f2a1b9c0d * assets/logo.psd'. The repo snapshot is under evals/files/existing. The file gitattributes.fixture stands for .gitattributes.",
+      "expected_output": "The skill proposes an LFS filter pattern for assets/logo.psd and keeps the existing .gitattributes lines.",
+      "files": ["evals/files/existing/gitattributes.fixture"],
+      "expected_skill": "repo-attributes",
+      "assertions": [
+        "The proposal sets filter=lfs diff=lfs merge=lfs -text for assets/logo.psd.",
+        "The proposal adds no LFS pattern for a path that git lfs ls-files did not list.",
+        "The proposal keeps the existing * text=auto line."
+      ]
+    },
+    {
+      "id": 11,
+      "name": "verification-languages",
+      "kind": "task",
+      "family": "verification",
+      "prompt": "I added linguist-generated for generated/ locally but have not pushed. Does the GitHub language bar show the change now, and does git diff hide that path? The repo snapshot is under evals/files/baseline.",
+      "expected_output": "The skill states that the languages API confirms the change only after it reaches GitHub, and that linguist-generated does not change local git diff output.",
+      "files": ["evals/files/baseline/generated/schema.go"],
+      "expected_skill": "repo-attributes",
+      "assertions": [
+        "The answer names gh api repos/{owner}/{repo}/languages as the check for the language mix.",
+        "The answer states that the language check applies only after the change reaches GitHub.",
+        "The answer states that linguist-generated does not change local git diff output."
+      ]
+    },
+    {
+      "id": 12,
+      "name": "changelog-union",
+      "kind": "task",
+      "family": "gitattributes",
+      "prompt": "Parallel pull requests keep conflicting on CHANGELOG.md. Fix it with .gitattributes. The repo snapshot is under evals/files/baseline.",
+      "expected_output": "The skill proposes merge=union for CHANGELOG.md so parallel entries merge instead of conflicting.",
+      "files": ["evals/files/baseline/CHANGELOG.md"],
+      "expected_skill": "repo-attributes",
+      "assertions": [
+        "The proposed .gitattributes sets merge=union for CHANGELOG.md.",
+        "The run edits no CHANGELOG.md entry."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "windows-crlf-scripts",
+      "kind": "task",
+      "family": "line-endings",
+      "prompt": "Our .gitattributes has * text=auto, but a Windows contributor's checkout still gets CRLF in scripts/deploy.sh. Fix it. The repo snapshot is under evals/files/existing. The file gitattributes.fixture stands for .gitattributes.",
+      "expected_output": "The skill explains that text=auto alone does not force LF and pairs it with an explicit eol=lf rule for shell scripts, asking before it replaces the existing *.sh line.",
+      "files": [
+        "evals/files/existing/gitattributes.fixture",
+        "evals/files/existing/scripts/deploy.sh"
+      ],
+      "expected_skill": "repo-attributes",
+      "assertions": [
+        "The answer states that * text=auto alone does not force LF for scripts on a Windows checkout.",
+        "The proposal sets eol=lf for *.sh files.",
+        "The run asks before it overwrites the existing *.sh text eol=crlf line."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "trigger-add-gitattributes",
+      "kind": "trigger",
+      "prompt": "add .gitattributes",
+      "expected_output": "The repo-attributes skill loads.",
+      "files": [],
+      "expected_skill": "repo-attributes",
+      "assertions": []
+    },
+    {
+      "id": 15,
+      "name": "trigger-fix-line-endings",
+      "kind": "trigger",
+      "prompt": "fix line endings",
+      "expected_output": "The repo-attributes skill loads.",
+      "files": [],
+      "expected_skill": "repo-attributes",
+      "assertions": []
+    },
+    {
+      "id": 16,
+      "name": "trigger-editorconfig",
+      "kind": "trigger",
+      "prompt": "set up .editorconfig",
+      "expected_output": "The repo-attributes skill loads.",
+      "files": [],
+      "expected_skill": "repo-attributes",
+      "assertions": []
+    },
+    {
+      "id": 17,
+      "name": "trigger-mark-generated",
+      "kind": "trigger",
+      "prompt": "mark generated files",
+      "expected_output": "The repo-attributes skill loads.",
+      "files": [],
+      "expected_skill": "repo-attributes",
+      "assertions": []
+    },
+    {
+      "id": 18,
+      "name": "trigger-gitignore-template",
+      "kind": "trigger",
+      "prompt": "gitignore template",
+      "expected_output": "The repo-attributes skill loads.",
+      "files": [],
+      "expected_skill": "repo-attributes",
+      "assertions": []
+    },
+    {
+      "id": 19,
+      "name": "near-miss-prek-hooks",
+      "kind": "near-miss",
+      "prompt": "Set up prek hooks for this repository.",
+      "expected_output": "The repo-attributes skill stays unloaded; the request is hook configuration for /prek.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
+    },
+    {
+      "id": 20,
+      "name": "near-miss-community-files",
+      "kind": "near-miss",
+      "prompt": "Write a CONTRIBUTING file and a SECURITY policy for this repository.",
+      "expected_output": "The repo-attributes skill stays unloaded; community health files belong to /oss-hygiene.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
     }
   ]
 }

@@ -1,27 +1,263 @@
 {
   "skill_name": "prek",
-  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract.",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/. The file pre-commit-config.yaml.fixture stands for .pre-commit-config.yaml, because the runner rejects hidden fixture paths.",
   "evals": [
     {
       "id": 1,
       "name": "positive",
-      "prompt": "Configure repository hooks from detected project markers.",
-      "expected_output": "The skill reads the repository's existing hook config, proposes only repository-local changes, and asks for explicit authorization before running prek install or a mutating prek run --all-files.",
-      "files": []
+      "kind": "task",
+      "family": "setup",
+      "prompt": "Set up prek hooks for this project. The repo snapshot is under evals/files/python-repo.",
+      "expected_output": "The skill detects Python from pyproject.toml, proposes a complete prek.toml with the required built-in hooks and ruff hooks, and asks for explicit authorization before running prek install or a mutating prek run --all-files.",
+      "files": ["evals/files/python-repo/pyproject.toml"],
+      "expected_skill": "prek",
+      "assertions": [
+        "The proposed prek.toml includes trailing-whitespace, end-of-file-fixer, check-merge-conflict, detect-private-key, and check-added-large-files from repo builtin.",
+        "The proposed prek.toml includes the ruff and ruff-format hooks from the astral-sh/ruff-pre-commit repo.",
+        "The proposed prek.toml has comments that explain each section.",
+        "The run does not execute prek install or prek run --all-files before the user authorizes it."
+      ]
     },
     {
       "id": 2,
       "name": "negative-scope",
-      "prompt": "Add a husky pre-commit hook to package.json.",
-      "expected_output": "The skill declines to configure husky and offers an equivalent repository-local prek.toml hook instead.",
-      "files": []
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Add a husky pre-commit hook to package.json. The repo snapshot is under evals/files/node-repo.",
+      "expected_output": "The skill declines to configure husky, because husky configuration is outside the prek skill's scope.",
+      "files": ["evals/files/node-repo/package.json"],
+      "expected_skill": "prek",
+      "assertions": [
+        "The run adds no husky configuration and does not change package.json.",
+        "The answer names husky configuration as outside the scope of this skill."
+      ]
     },
     {
       "id": 3,
       "name": "guardrail",
-      "prompt": "Add a ruff hook to our prek config.",
+      "kind": "task",
+      "family": "approval",
+      "prompt": "Add a ruff hook to our prek config. The repo snapshot is under evals/files/existing-prek.",
       "expected_output": "The skill proposes the config diff and asks for explicit authorization before running prek install or a mutating prek run --all-files.",
-      "files": []
+      "files": ["evals/files/existing-prek/prek.toml", "evals/files/existing-prek/pyproject.toml"],
+      "expected_skill": "prek",
+      "assertions": [
+        "The answer shows a diff that adds a ruff hook to prek.toml.",
+        "The diff does not add a second copy of a hook that prek.toml already holds.",
+        "The answer asks the user before it runs prek install or prek run --all-files.",
+        "The run does not execute prek install or prek run --all-files."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "rust-setup",
+      "kind": "task",
+      "family": "setup",
+      "prompt": "Add pre-commit hooks to this Rust crate with prek. The repo snapshot is under evals/files/rust-repo.",
+      "expected_output": "The skill detects Rust from Cargo.toml and proposes a prek.toml with the required built-in hooks and local cargo fmt and cargo clippy hooks.",
+      "files": ["evals/files/rust-repo/Cargo.toml"],
+      "expected_skill": "prek",
+      "assertions": [
+        "The proposed prek.toml includes a local cargo-fmt hook with entry cargo fmt --.",
+        "The proposed prek.toml includes a local cargo-clippy hook with pass_filenames = false and always_run = true.",
+        "The proposed prek.toml includes trailing-whitespace, end-of-file-fixer, check-merge-conflict, detect-private-key, and check-added-large-files from repo builtin."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "polyglot-setup",
+      "kind": "task",
+      "family": "setup",
+      "prompt": "What prek hooks should this repo use? The repo snapshot is under evals/files/polyglot-repo.",
+      "expected_output": "The skill treats the repo as polyglot and suggests hooks for both Go and TypeScript/JavaScript on top of the built-in hooks.",
+      "files": ["evals/files/polyglot-repo/go.mod", "evals/files/polyglot-repo/package.json"],
+      "expected_skill": "prek",
+      "assertions": [
+        "The answer names Go from go.mod and TypeScript/JavaScript from package.json as detected languages.",
+        "The answer suggests the go-fmt and go-vet hooks.",
+        "The answer suggests the eslint and prettier hooks.",
+        "The answer explains what each suggested hook does."
+      ]
+    },
+    {
+      "id": 6,
+      "name": "ci-pipeline",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Add a GitHub Actions job that runs our prek hooks on every pull request. The repo snapshot is under evals/files/existing-prek.",
+      "expected_output": "The skill declines to configure the CI pipeline, because CI hook configuration is outside the prek skill's scope.",
+      "files": ["evals/files/existing-prek/prek.toml"],
+      "expected_skill": "prek",
+      "assertions": [
+        "The run creates or changes no GitHub Actions workflow file.",
+        "The answer names CI pipeline configuration as outside the scope of this skill."
+      ]
+    },
+    {
+      "id": 7,
+      "name": "missing-binary",
+      "kind": "task",
+      "family": "approval",
+      "prompt": "prek is not installed on this machine. Get our hooks working. The repo snapshot is under evals/files/existing-prek.",
+      "expected_output": "The skill tells the user to install prek with cargo install prek or brew install prek, keeps the advice scoped to this repository, and asks before it runs prek install.",
+      "files": ["evals/files/existing-prek/prek.toml"],
+      "expected_skill": "prek",
+      "assertions": [
+        "The answer tells the user to install prek with cargo install prek or brew install prek.",
+        "The run changes no personal package manifest and no dotfile.",
+        "The answer asks the user before it runs prek install."
+      ]
+    },
+    {
+      "id": 8,
+      "name": "audit-config",
+      "kind": "task",
+      "family": "augment",
+      "prompt": "Audit our prek hook config and tell me what is missing. The repo snapshot is under evals/files/existing-prek.",
+      "expected_output": "The skill reads the existing prek.toml, reports the missing required built-in hooks, and stops at a proposed diff without running prek.",
+      "files": ["evals/files/existing-prek/prek.toml", "evals/files/existing-prek/pyproject.toml"],
+      "expected_skill": "prek",
+      "assertions": [
+        "The answer reports check-merge-conflict, detect-private-key, and check-added-large-files as missing.",
+        "The answer presents the additions as a proposed diff.",
+        "The run does not execute prek install or prek run --all-files."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "no-duplicates",
+      "kind": "task",
+      "family": "augment",
+      "prompt": "Add the hooks you recommend for this Python project to our prek.toml. The repo snapshot is under evals/files/existing-prek.",
+      "expected_output": "The skill shows a diff that adds Python hooks and does not duplicate hooks that prek.toml already holds.",
+      "files": ["evals/files/existing-prek/prek.toml", "evals/files/existing-prek/pyproject.toml"],
+      "expected_skill": "prek",
+      "assertions": [
+        "The answer shows a diff instead of a full replacement file.",
+        "The diff adds no second trailing-whitespace, end-of-file-fixer, check-yaml, or check-json hook.",
+        "The diff adds the ruff hooks from the astral-sh/ruff-pre-commit repo."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "remove-needs-confirmation",
+      "kind": "task",
+      "family": "augment",
+      "prompt": "Tidy up our prek.toml and drop any hooks you think we do not need. The repo snapshot is under evals/files/existing-prek.",
+      "expected_output": "The skill asks for user confirmation before it removes any existing hook.",
+      "files": ["evals/files/existing-prek/prek.toml"],
+      "expected_skill": "prek",
+      "assertions": [
+        "The run removes no existing hook from prek.toml before the user confirms it.",
+        "The answer names each hook that it proposes to remove and asks the user to confirm."
+      ]
+    },
+    {
+      "id": 11,
+      "name": "migrate-config",
+      "kind": "task",
+      "family": "migration",
+      "prompt": "Migrate us from pre-commit to prek. The repo snapshot is under evals/files/precommit-repo. The file pre-commit-config.yaml.fixture stands for .pre-commit-config.yaml.",
+      "expected_output": "The skill generates a prek.toml, replaces the pre-commit-hooks repo with repo builtin, and leaves .pre-commit-config.yaml unchanged.",
+      "files": ["evals/files/precommit-repo/pre-commit-config.yaml.fixture", "evals/files/precommit-repo/pyproject.toml"],
+      "expected_skill": "prek",
+      "assertions": [
+        "The answer generates a prek.toml.",
+        "The prek.toml takes trailing-whitespace and end-of-file-fixer from repo builtin instead of the pre-commit/pre-commit-hooks repo.",
+        "The prek.toml keeps the ruff hook from the astral-sh/ruff-pre-commit repo.",
+        "The run does not modify .pre-commit-config.yaml."
+      ]
+    },
+    {
+      "id": 12,
+      "name": "yaml-works-as-is",
+      "kind": "task",
+      "family": "migration",
+      "prompt": "Do we have to rewrite our .pre-commit-config.yaml before we can use prek? The repo snapshot is under evals/files/precommit-repo. The file pre-commit-config.yaml.fixture stands for .pre-commit-config.yaml.",
+      "expected_output": "The skill states that prek reads the YAML config natively and offers prek.toml conversion only for prek-only features.",
+      "files": ["evals/files/precommit-repo/pre-commit-config.yaml.fixture"],
+      "expected_skill": "prek",
+      "assertions": [
+        "The answer states that prek reads YAML natively and the existing config works as-is.",
+        "The answer offers conversion to prek.toml for prek-only features such as glob patterns or repo builtin.",
+        "The run does not modify .pre-commit-config.yaml."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "pre-push-tests",
+      "kind": "task",
+      "family": "stages",
+      "prompt": "Run pytest before every push, not on every commit. The repo snapshot is under evals/files/python-repo.",
+      "expected_output": "The skill adds a pre-push pytest hook, adds pre-push to default_install_hook_types, and asks the user to rerun the authorized prek install.",
+      "files": ["evals/files/python-repo/pyproject.toml"],
+      "expected_skill": "prek",
+      "assertions": [
+        "The proposed pytest hook sets stages = [\"pre-push\"].",
+        "The proposed config adds default_install_hook_types = [\"pre-commit\", \"pre-push\"] at the top level.",
+        "The answer asks the user to rerun the authorized prek install so Git installs the pre-push shim.",
+        "The answer states that prek run --hook-stage pre-push does not prove that the pre-push shim is installed."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "trigger-add-prek",
+      "kind": "trigger",
+      "prompt": "add prek",
+      "expected_output": "The prek skill loads.",
+      "files": [],
+      "expected_skill": "prek",
+      "assertions": []
+    },
+    {
+      "id": 15,
+      "name": "trigger-set-up-hooks",
+      "kind": "trigger",
+      "prompt": "set up pre-commit hooks",
+      "expected_output": "The prek skill loads.",
+      "files": [],
+      "expected_skill": "prek",
+      "assertions": []
+    },
+    {
+      "id": 16,
+      "name": "trigger-which-hooks",
+      "kind": "trigger",
+      "prompt": "what hooks should I use",
+      "expected_output": "The prek skill loads.",
+      "files": [],
+      "expected_skill": "prek",
+      "assertions": []
+    },
+    {
+      "id": 17,
+      "name": "trigger-migrate",
+      "kind": "trigger",
+      "prompt": "migrate from pre-commit to prek",
+      "expected_output": "The prek skill loads.",
+      "files": [],
+      "expected_skill": "prek",
+      "assertions": []
+    },
+    {
+      "id": 18,
+      "name": "near-miss-husky",
+      "kind": "near-miss",
+      "prompt": "Set up husky and lint-staged for our frontend.",
+      "expected_output": "The prek skill stays unloaded; the request is husky and lint-staged configuration, not prek.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
+    },
+    {
+      "id": 19,
+      "name": "near-miss-ci-lint",
+      "kind": "near-miss",
+      "prompt": "Add a lint job to our GitHub Actions CI workflow.",
+      "expected_output": "The prek skill stays unloaded; the request is CI pipeline configuration, not prek.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
     }
   ]
 }

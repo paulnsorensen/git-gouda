@@ -1,0 +1,7 @@
+{
+  "nameWithOwner": "example-org/service",
+  "visibility": "PUBLIC",
+  "isPrivate": false,
+  "isInOrganization": true,
+  "defaultBranchRef": { "name": "main" }
+}

@@ -1,0 +1,8 @@
+changelog:
+  categories:
+    - title: Highlights
+      labels:
+        - highlight
+    - title: Everything else
+      labels:
+        - "*"

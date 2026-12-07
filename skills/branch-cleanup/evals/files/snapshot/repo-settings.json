@@ -1,0 +1,5 @@
+{
+  "nameWithOwner": "example-org/widget",
+  "default_branch": "main",
+  "delete_branch_on_merge": false
+}

@@ -2,6 +2,12 @@
 
 Default to `uv` as the package manager. If the project already uses pip, poetry, or pdm, match the existing toolchain instead.
 
+## Contents
+
+- Template
+- Coverage config (pyproject.toml)
+- Notes
+
 ## Template
 
 ```just

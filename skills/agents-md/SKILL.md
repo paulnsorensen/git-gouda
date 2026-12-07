@@ -63,11 +63,11 @@ find . -maxdepth 4 \( -name AGENTS.md -o -name CLAUDE.md -o -name CLAUDE.local.m
 
 Each harness reads a different subset with different precedence and caps.
 Read `references/harness-matrix.md` before assuming one file's presence
-or absence is equivalent to another's — nearest-file precedence is the
-norm (agents.md spec, Codex, Copilot, Cursor), but Claude Code's own trigger
-is different: it reads `AGENTS.md` only when no `CLAUDE.md`/`CLAUDE.local.md`
-exists above the working file, or via an explicit `@AGENTS.md` import inside
-a `CLAUDE.md`.
+or absence is equivalent to another's. Nearest-file precedence is the
+norm (agents.md spec, Codex, Copilot, Cursor). Claude Code's own trigger
+is different. It reads `AGENTS.md` in two cases only. The first case is
+that no `CLAUDE.md`/`CLAUDE.local.md` exists above the working file. The
+second case is an explicit `@AGENTS.md` import inside a `CLAUDE.md`.
 
 ### 2. Measure
 
@@ -211,9 +211,9 @@ reporting done.
 
 ## References
 
-- `references/harness-matrix.md` — which harness reads which file, with
-  precedence and size caps, cited.
-- `references/content-checklist.md` — what belongs in AGENTS.md and what
-  does not. Harness-behavior claims are cited; the lists are this skill's
-  guidance.
+- `references/harness-matrix.md` — read before you claim which harness reads
+  which file. It lists precedence and size caps, cited.
+- `references/content-checklist.md` — read when you decide what belongs in
+  AGENTS.md and what does not. Harness-behavior claims are cited; the lists
+  are this skill's guidance.
 - `assets/AGENTS.md.template` — a short, sectioned starting template.

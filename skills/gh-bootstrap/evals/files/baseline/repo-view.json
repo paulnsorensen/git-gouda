@@ -1,0 +1,7 @@
+{
+  "nameWithOwner": "example-user/widget",
+  "visibility": "PUBLIC",
+  "isPrivate": false,
+  "isInOrganization": false,
+  "defaultBranchRef": { "name": "main" }
+}

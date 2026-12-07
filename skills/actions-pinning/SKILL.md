@@ -14,9 +14,9 @@ description: >
 # actions-pinning
 
 Pins every `uses:` reference in GitHub Actions workflows, composite
-actions, and reusable workflows to a commit SHA, verifies each SHA
-belongs to the claimed action repository, and keeps the pins current
-with Dependabot.
+actions, and reusable workflows to a commit SHA. Verifies that each SHA
+belongs to the claimed action repository. Keeps the pins current with
+Dependabot.
 
 This skill covers supply-chain pinning only. `/oss-hygiene` covers
 `Token-Permissions` and `Dangerous-Workflow` hardening for the same
@@ -93,9 +93,10 @@ lowercase SHA:
 gh api repos/{owner}/{repo}/commits/{ref} --jq '.sha'
 ```
 
-**Impostor-commit check — always run before rewriting a pin.** Confirm
-the resolved SHA actually belongs to the action's own repository, not
-a fork, a rewritten ref, or a spoofed value:
+**Impostor-commit check.** Always run this check before you rewrite a
+pin. Confirm that the resolved SHA belongs to the action's own
+repository. It must not come from a fork, a rewritten ref, or a spoofed
+value:
 
 ```bash
 gh api repos/{owner}/{repo}/commits/{sha}
@@ -115,15 +116,15 @@ version marker; the SHA is the enforced pin.
 
 ### 4. Keep pins fresh with Dependabot
 
-Add (or merge into an existing `dependabot.yml`) the `github-actions`
-ecosystem entry in `assets/dependabot-actions-snippet.yml`. Dependabot
-resolves tag bumps to new commit SHAs automatically and opens a PR
-with the version comment updated — review and merge those PRs rather
-than hand-editing pins later.
+Add the `github-actions` ecosystem entry in
+`assets/dependabot-actions-snippet.yml`, or merge it into an existing
+`dependabot.yml`. Dependabot resolves tag bumps to new commit SHAs
+automatically. It opens a PR with the version comment updated. Review
+and merge those PRs rather than hand-editing pins later.
 
-Version updates (not security updates) default to a 3-day
-registry-availability cooldown as of 2026-07-14; a newly published tag
-won't appear in a Dependabot PR until it clears that window. See
+As of 2026-07-14, version updates (not security updates) default to a
+3-day registry-availability cooldown. A newly published tag won't
+appear in a Dependabot PR until it clears that window. See
 `references/policy.md` for the source.
 
 For the full `dependabot.yml` scaffold across every ecosystem in the
@@ -145,11 +146,11 @@ gh api repos/{owner}/{repo}/actions/permissions
 gh api orgs/{org}/actions/permissions
 ```
 
-These are reads. Never call the corresponding write endpoints
-(`PUT repos/{owner}/{repo}/actions/permissions`,
+These are reads. Never call the corresponding write endpoints without
+the user's explicit authorization for that specific change. The write
+endpoints are `PUT repos/{owner}/{repo}/actions/permissions`,
 `PUT orgs/{org}/actions/permissions`, and the `selected-actions` /
-`allowed_actions` variants) without the user's explicit authorization
-for that specific change — policy changes can block other workflows
+`allowed_actions` variants. Policy changes can block other workflows
 from running.
 
 The SHA-pinning policy applies to actions only. Reusable workflows
@@ -168,9 +169,9 @@ outside the pinned-action mechanism:
 - `pip install package` (or `npm install`, `gem install`, ...) with no
   version pin.
 
-These are supply-chain risk in the same family as an unpinned action,
-but fixing them is per-ecosystem and often changes build behavior —
-report them, do not rewrite them.
+These are supply-chain risk in the same family as an unpinned action.
+Fixing them is per-ecosystem and often changes build behavior. Report
+them; do not rewrite them.
 
 ### 7. Optional: zizmor
 
@@ -211,9 +212,9 @@ separately — they are informational, not failures.
 
 ## References
 
-- `references/policy.md` — cited primary sources for `uses:` syntax,
-  SHA pinning, the allowed-actions policy, SHA resolution endpoints,
-  the Dependabot cooldown, and zizmor.
+- `references/policy.md` — read before you cite a source or a date for
+  `uses:` syntax, SHA pinning, the allowed-actions policy, SHA
+  resolution endpoints, the Dependabot cooldown, or zizmor.
 - `scripts/pin_check.py` — the inventory/classification scanner used
   in steps 1, 2, and 8 (`--self-test` runs its embedded fixtures;
   `--json` for machine-readable output).

@@ -76,7 +76,7 @@ Diff the proposal against any existing `.gitattributes` and ask before overwriti
 
 ### 3. Propose `.editorconfig`
 
-Use `assets/editorconfig.example`. Include `root = true`, a `[*]` section with `charset`, `end_of_line`, `insert_final_newline`, `trim_trailing_whitespace`, `indent_style`, and `indent_size`, then one override section per detected language for its idiomatic indent style (for example tabs for Go and Makefiles, four-space indents for Python).
+Use `assets/editorconfig.example`. Include `root = true` and a `[*]` section. The `[*]` section sets `charset`, `end_of_line`, `insert_final_newline`, `trim_trailing_whitespace`, `indent_style`, and `indent_size`. Then add one override section per detected language for its idiomatic indent style. For example, use tabs for Go and Makefiles, and four-space indents for Python.
 
 ### 4. Propose `.gitignore`
 
@@ -124,4 +124,4 @@ Use `git check-attr -a <file>` to confirm the attributes applied match the propo
 
 ## References
 
-- `references/attributes.md` — cited sources for `.gitattributes`, linguist overrides, `.editorconfig`, line-ending configuration, `.gitignore`, and Git LFS.
+- `references/attributes.md` — read when you need the cited source for a `.gitattributes`, linguist override, `.editorconfig`, line-ending, `.gitignore`, or Git LFS rule.

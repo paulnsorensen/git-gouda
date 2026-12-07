@@ -1,0 +1,15 @@
+name: safe-settings
+
+on:
+  schedule:
+    - cron: "0 */4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  full-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm run full-sync
