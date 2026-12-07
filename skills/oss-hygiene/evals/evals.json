@@ -27,7 +27,7 @@
       "id": 4,
       "name": "dependency-policy",
       "prompt": "Run oss-hygiene on a Rust repository with Renovate, grouped Dependabot updates, and a required deny job that checks bans and advisories.",
-      "expected_output": "Keep deny required for bans alone. Exclude advisories from required aggregates. A scheduled failure creates one labeled issue for a maintainer. A second failure updates it. Preserve version groups in Renovate. Set every Dependabot version PR limit to zero without disabling security updates.",
+      "expected_output": "Keep deny required for bans alone. Exclude advisories from required aggregates. A scheduled failure creates one labeled issue for a maintainer. A second failure updates it. Route version groups to bot-dependency-automerge without editing Renovate. Set every Dependabot version PR limit to zero without disabling security updates.",
       "files": []
     }
   ]

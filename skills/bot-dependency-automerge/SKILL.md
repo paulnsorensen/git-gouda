@@ -72,11 +72,19 @@ The text after the skill name is an optional `owner/repo`. Without it, use the r
 4. **Set up the arm-at-open path** for each active bot. With a merge queue, copy the files below first, then apply the changes in `references/merge-queues.md`. With a third-party queue, never arm GitHub auto-merge.
    - **Dependabot:** copy `assets/dependabot-automerge.yml` to `.github/workflows/dependabot-automerge.yml`.
      Keep the default 3-day cooldown. Do not set a lower cooldown. Make sure `.github/dependabot.yml` lists the `github-actions` ecosystem.
-   - **Renovate:** append the rule in `assets/renovate-automerge.json` to `packageRules` in the existing config file.
-     A later rule overrides an earlier one. When the config sets `automerge: false` anywhere, stop and ask before you add the rule.
-     Keep the default `platformAutomerge` when `BASE` has a required check. Propose `helpers:pinGitHubActionDigests` in `extends` when the config does not pin action digests.
+   - **Renovate:** merge the top-level settings from `assets/renovate-automerge.json` into the existing configuration. Merge its rule into `packageRules`; preserve existing rules and labels.
+     Ask before overriding any existing limit, schedule, group, ignore, or automerge opt-out.
+     Translate Dependabot version groups and ignores into Renovate `packageRules` before handing version updates to Renovate.
+     Route the Dependabot security-only configuration to /oss-hygiene. Do not disable Dependabot security updates.
+     The template allows 20 concurrent PRs and schedules weekly lockfile maintenance. Check the resulting lockfile; a refresh does not guarantee removal of a yanked dependency.
+     Experimental OSV alerts cover direct dependencies only. They can identify RustSec advisories without a GitHub alert.
+     Label security PRs without granting blanket automerge. Use the minor and patch rule for eligible security updates. Leave major updates for human review.
+     Enable lockfile automerge only with approval and verified required checks. Otherwise set its `automerge` to `false`.
+     For a third-party queue, disable lockfile automerge and apply the queue-specific rule instead of the minor and patch rule.
+     Follow step 3 for `platformAutomerge`. Propose `helpers:pinGitHubActionDigests` when the configuration does not pin action digests.
+     See the [Renovate configuration reference](https://docs.renovatebot.com/configuration-options/) for option scope.
 
-   Done when each written file parses, and the change adds only the arm-at-open path.
+   Done when each file parses, one bot owns version updates, and the effective rules preserve manual review for majors.
 
 5. **Pin and verify.** Pin each `uses:` to a 40-character commit SHA with a `# vX.Y.Z` comment.
    Resolve the latest release with `gh api repos/OWNER/ACTION/releases/latest --jq .tag_name`.

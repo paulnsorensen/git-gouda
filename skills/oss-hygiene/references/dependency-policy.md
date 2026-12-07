@@ -46,30 +46,9 @@ report:
 
 Close the issue after a successful re-check.
 
-## Configure the version-update bot
+## Keep Dependabot security updates
 
-When Renovate owns version updates, translate existing version groups and ignores into Renovate `packageRules`.
-Keep security-specific rules with Dependabot. Set the [Dependabot version PR limit](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/manage-your-dependency-security/customizing-dependabot-security-prs) to zero for every entry.
-
-Merge these [Renovate options](https://docs.renovatebot.com/configuration-options/) into the existing configuration.
-Use automerge only with the repository's approval and required checks.
-
-```json
-{
-  "prConcurrentLimit": 20,
-  "osvVulnerabilityAlerts": true,
-  "vulnerabilityAlerts": {"labels": ["security"], "automerge": true},
-  "lockFileMaintenance": {
-    "enabled": true,
-    "schedule": ["before 6am on monday"],
-    "automerge": true
-  }
-}
-```
-
-The higher limit leaves more slots for fixes while other PRs wait for review.
-Experimental OSV alerts cover direct dependencies only. They can surface RustSec findings without a GitHub alert.
-Weekly lockfile maintenance can refresh transitive dependencies. It does not guarantee removal of a yanked version.
-Check the new lockfile before closing the issue.
+When Renovate owns version updates, set the [Dependabot version PR limit](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/manage-your-dependency-security/customizing-dependabot-security-prs) to zero in each entry.
+Keep security-specific rules with Dependabot. Route version groups and ignores to /bot-dependency-automerge before disabling Dependabot version updates.
 
 See the [incident fix and policy](https://github.com/paulnsorensen/hallouminate/pull/908) for the Rust example.
