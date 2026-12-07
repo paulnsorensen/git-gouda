@@ -1,7 +1,7 @@
 ---
 license: MIT
 name: ci-optimize
-description: Optimize GitHub Actions workflow wait time with measured evidence. Use for "speed up CI", "why is GitHub Actions slow", workflow comparisons, or /ci-optimize. Route local command timing to /build-optimize.
+description: Optimize GitHub Actions workflow wait time with measured evidence. Use for "speed up CI", "why is GitHub Actions slow", workflow comparisons, or /ci-optimize. Do NOT use for local command timing; route that work to /build-optimize.
 ---
 
 # CI optimization
@@ -45,6 +45,8 @@ Explicit authorization is required before destructive cleanup, paid infrastructu
 15. Read comparison JSON. Require `comparability: true`.
 16. Verify required checks, coverage, artifacts, and failure behavior.
 17. Report observations without promising a numeric gain. Stop after the report or when required input is missing.
+
+Done when: the report gives the comparison status and the verified checks, artifacts, and failure behavior, or it names the missing input.
 
 Skip only local timing for a CI-only request. Local timing cannot establish CI wait improvement. Keep cache cohorts separate.
 

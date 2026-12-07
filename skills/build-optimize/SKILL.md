@@ -1,7 +1,7 @@
 ---
 license: MIT
 name: build-optimize
-description: Optimize local build, test, and check commands with measured wall-time evidence. Use for "speed up my build", "why is just check slow", "tests overload the server", or /build-optimize. Also use it when concurrent gates overload a shared host. Route GitHub Actions work to /ci-optimize.
+description: Optimize local build, test, and check commands with measured wall-time evidence. Use for "speed up my build", "why is just check slow", "tests overload the server", or /build-optimize. Also use it when concurrent gates overload a shared host. Do NOT use for GitHub Actions wait time; route that work to /ci-optimize.
 ---
 
 # Local build optimization

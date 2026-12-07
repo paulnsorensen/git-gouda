@@ -28,4 +28,6 @@ Use `cargo build --timings` to locate slow units and concurrency limits. Compare
 
 ## Shared hosts
 
-Cargo and nextest have no load option. On a host that several gates share, pass `-j N` or `--test-threads N` from the free cores.
+Cargo and nextest have no load option. On a host that several gates share, compute the limits from the free cores. `cargo build -j N` and `cargo test -j N` limit build jobs only. Pass `cargo test -- --test-threads=N` to limit libtest threads. [Cargo test](https://doc.rust-lang.org/cargo/commands/cargo-test.html)
+
+For nextest, `--test-threads N` limits tests and `--build-jobs N` limits build jobs. Set both limits when one gate builds and tests. [Nextest running](https://nexte.st/docs/running/)
