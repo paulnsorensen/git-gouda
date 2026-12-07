@@ -76,7 +76,8 @@ The text after the skill name is an optional `owner/repo`. Without it, use the r
      Ask before overriding any existing limit, schedule, group, ignore, or automerge opt-out.
      Translate Dependabot version groups and ignores into Renovate `packageRules` before handing version updates to Renovate.
      Route the Dependabot security-only configuration to /oss-hygiene. Do not disable Dependabot security updates.
-     The template allows 20 concurrent PRs and schedules weekly lockfile maintenance. Check the resulting lockfile; a refresh does not guarantee removal of a yanked dependency.
+     The template allows 20 concurrent PRs and schedules weekly lockfile maintenance. Its `minimumReleaseAge: null` excludes maintenance from an inherited release age. Keep the minor and patch cooldown.
+     If the repository requires a release age for every update, ask before this opt-out and keep maintenance manual. Check the resulting lockfile; a refresh does not guarantee removal of a yanked dependency.
      Experimental OSV alerts cover direct dependencies only. They can identify RustSec advisories without a GitHub alert.
      Label security PRs without granting blanket automerge. Use the minor and patch rule for eligible security updates. Leave major updates for human review.
      Enable lockfile automerge only with approval and verified required checks. Otherwise set its `automerge` to `false`.

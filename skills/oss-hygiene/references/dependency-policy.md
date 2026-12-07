@@ -6,14 +6,14 @@ Keep GitHub [Dependency Review](https://github.com/actions/dependency-review-act
 Run the full advisory scan separately. Keep its failure visible without requiring it for merge.
 A merge queue does not correct a failure on the default branch.
 
-For Rust, keep the required `deny` job and run `cargo deny check bans` there.
+For Rust, keep the required `deny` job and run every enforced non-advisory check there, such as `cargo deny check bans licenses sources`.
 Run `cargo deny check advisories` in a separate job, as the [cargo-deny action](https://github.com/EmbarkStudios/cargo-deny-action) recommends.
 For an advisory without a fix, get approval before adding an exception.
 With [cargo-deny 0.21.0 or later](https://github.com/EmbarkStudios/cargo-deny/blob/main/CHANGELOG.md), give each advisory ignore entry a reason and an expiry date.
 
 ## Report scheduled failures
 
-Run the same advisory scan daily on the default branch. Keep issue-write permission out of PR jobs.
+Run the same advisory scan daily on the default branch. Do not set `continue-on-error` on its job or step; the reporter needs its failure result. Keep issue-write permission out of PR jobs.
 Add this job to the scheduled workflow. Replace `advisories` with the scan job ID.
 Create the dedicated label first. Set the repository variable `SECURITY_OWNER` to an assignable maintainer, not an organization.
 
@@ -37,7 +37,7 @@ report:
         : "${OWNER:?Set SECURITY_OWNER to an assignable maintainer}"
         issue=$(gh issue list --state open --label security-recheck --limit 1 --json number --jq '.[0].number // empty')
         if [ -n "$issue" ]; then
-          gh issue comment "$issue" --body "The scheduled scan failed again: $RUN_URL"
+          gh issue comment "$issue" --body "@$OWNER The scheduled scan failed again: $RUN_URL"
         else
           gh issue create --label security-recheck --assignee "$OWNER" \
             --title "Scheduled dependency scan failed" --body "Review the failed scan: $RUN_URL"
