@@ -156,11 +156,14 @@ Diff against the existing file (if present). If different, ask before overwritin
 
 | Asset | Target | When to skip |
 |---|---|---|
-| `assets/.github/dependabot.yml` | `.github/dependabot.yml` | never (always useful) |
+| `assets/.github/dependabot.yml` | `.github/dependabot.yml` | Adapt every entry to the selected version-update bot before use. |
 | `assets/.github/workflows/dependency-review.yml` | `.github/workflows/dependency-review.yml` | private repo without Code Security |
 | `assets/.github/workflows/scorecard.yml` | `.github/workflows/scorecard.yml` | private repo (badge needs public) |
 | `assets/.github/workflows/codeql.yml` | `.github/workflows/codeql.yml` | repo has no CodeQL-supported language |
 
+Inspect repository and inherited bot configuration before you copy the Dependabot template. Use one bot for version updates. If Renovate owns version updates, set `open-pull-requests-limit: 0` in every Dependabot entry, including GitHub Actions. Keep Dependabot alerts and security updates enabled. Otherwise, use Dependabot without adding Renovate.
+
+Keep PR dependency review scoped to dependencies that the PR introduces. Never require a repository-wide advisory scan, directly or through a required aggregate job. Preserve the existing required check name when separating policy checks from advisories. Do not change the ruleset. Apply the [dependency policy templates](references/dependency-policy.md) for Renovate and scheduled scans.
 When scaffolding `codeql.yml`, substitute `{{CODEQL_LANGUAGES}}` in the `language` matrix with the CodeQL-supported languages detected in the repo (comma-separated, quoted, e.g. `"python", "go"`).
 
 `dependabot.yml` is configured with the language packages detected in the repo (look for `package.json`, `Cargo.toml`, `pyproject.toml`, `go.mod`, `Gemfile`, `composer.json`, `pom.xml`, etc.) plus a `github-actions` ecosystem entry to keep workflow action versions current.

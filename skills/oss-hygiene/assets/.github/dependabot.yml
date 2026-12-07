@@ -1,4 +1,5 @@
-# Dependabot configuration — version updates only.
+# Dependabot owns version updates unless Renovate already owns them.
+# With Renovate, set open-pull-requests-limit: 0 in every active entry.
 # See: https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 #
 # Uncomment the ecosystems your repo uses. Always keep `github-actions`.
