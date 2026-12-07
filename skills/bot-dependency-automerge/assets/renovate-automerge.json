@@ -1,4 +1,13 @@
 {
+  "prConcurrentLimit": 20,
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {"addLabels": ["security"]},
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 6am on monday"],
+    "minimumReleaseAge": null,
+    "automerge": false
+  },
   "packageRules": [
     {
       "description": "Auto-merge minor and patch updates after a 3-day release age. Major updates stay manual.",

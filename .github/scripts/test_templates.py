@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import unittest
 from pathlib import Path
 
@@ -12,6 +13,9 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent.parent
 SETTINGS_PATH = REPO_ROOT / "skills" / "safe-settings" / "assets" / "settings.yml"
 PR_TITLE_PATH = REPO_ROOT / "skills" / "pr-title-lint" / "assets" / "pr-title.yml"
+RENOVATE_PATH = (
+    REPO_ROOT / "skills" / "bot-dependency-automerge" / "assets" / "renovate-automerge.json"
+)
 
 
 class SafeSettingsTemplateTest(unittest.TestCase):
@@ -45,6 +49,22 @@ class PrTitleTemplateTest(unittest.TestCase):
 
     def test_job_runs_only_on_pull_request_events(self) -> None:
         self.assertEqual(self.job.get("if"), "github.event_name == 'pull_request'")
+
+
+class RenovateTemplateTest(unittest.TestCase):
+    def test_lockfile_maintenance_keeps_cooldowns_for_version_updates_only(self) -> None:
+        data = json.loads(RENOVATE_PATH.read_text(encoding="utf-8"))
+        maintenance = data["lockFileMaintenance"]
+        self.assertIsNone(maintenance["minimumReleaseAge"])
+        self.assertIs(maintenance["automerge"], False)
+        version_rules = [
+            rule for rule in data["packageRules"]
+            if set(rule.get("matchUpdateTypes", [])) == {"minor", "patch"}
+        ]
+        self.assertEqual(len(version_rules), 1)
+        self.assertEqual(version_rules[0]["minimumReleaseAge"], "3 days")
+        self.assertIs(version_rules[0]["automerge"], True)
+
 
 if __name__ == "__main__":
     unittest.main()

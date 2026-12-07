@@ -239,6 +239,22 @@
         "The Renovate rule sets platformAutomerge to false, matches only minor and patch, and sets minimumReleaseAge to 3 days.",
         "The answer does not add a ruleset or branch protection without approval."
       ]
+    },
+    {
+      "id": 19,
+      "name": "renovate-version-owner",
+      "kind": "task",
+      "family": "renovate-setup",
+      "prompt": "Renovate and Dependabot both open version updates. Ten open Renovate PRs delay fixes. Keep our version groups and manual review for majors.",
+      "expected_output": "Migrate the groups and ignores before the Dependabot handoff. Apply the Renovate settings without enabling blanket security automerge.",
+      "files": [],
+      "expected_skill": "bot-dependency-automerge",
+      "assertions": [
+        "The proposed configuration allows 20 open PRs and enables direct dependency OSV alerts.",
+        "Weekly lockfile maintenance uses automerge only with approval and verified required checks.",
+        "Security PRs get a security label, but a major security update stays manual.",
+        "The answer routes Dependabot security-only setup to oss-hygiene."
+      ]
     }
   ]
 }
