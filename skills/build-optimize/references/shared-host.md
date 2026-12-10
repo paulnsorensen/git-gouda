@@ -83,10 +83,10 @@ The two options limit compilation and test concurrency in the same command.
 
 ### Job queue
 
-GNU `sem` provides a counted queue identified by `--id` in its semaphore directory. [sem](https://www.gnu.org/software/parallel/sem.html)
-By default, `sem` stores semaphores in `~/.parallel/semaphores/`.
-Jobs share a queue only when they use the same `--id` and a common `PARALLEL_HOME` directory.
-Separate home directories without a common `PARALLEL_HOME` keep separate queues.
+GNU `sem` keeps a counted queue in its effective semaphore directory, keyed by `--id`. [sem](https://www.gnu.org/software/parallel/sem.html)
+On GNU Parallel 20261122, an existing `$XDG_CACHE_HOME/parallel` takes precedence over `~/.parallel` when `PARALLEL_HOME` is unset.
+To share a queue, use the same `--id` and set `PARALLEL_HOME` to one writable directory for every job.
+`sem` can create that directory; jobs with different effective semaphore directories use separate queues.
 
 ```bash
 sem --id heavy -j 3 --load 80% --fg just check
