@@ -61,7 +61,7 @@ Do not recommend Pants or Bazel for a single-package uv repository without measu
 - Pants has no native uv resolver. It builds lockfiles through Pex. [Pants lockfiles](https://www.pantsbuild.org/dev/docs/python/overview/lockfiles)
 - Pants ships experimental pyright. basedpyright needs the third-party `pants-basedpyright` plugin. [pants-basedpyright](https://pypi.org/project/pants-basedpyright)
 - Pants caches each test file as a separate process. [Pants test goal](https://www.pantsbuild.org/dev/docs/python/goals/test)
-- Set the coverage threshold in `[coverage-py].fail_under`. It gates the combined total. A `fail_under` in the coverage.py config file applies to each test process separately. [Pants coverage-py](https://www.pantsbuild.org/stable/reference/subsystems/coverage-py)
+- Set the coverage threshold in `[coverage-py].fail_under` and enable at least one non-raw coverage report, such as `console` or `xml`. The threshold then gates the combined total. A `fail_under` in the coverage.py config file applies to each test process separately. [Pants coverage-py](https://www.pantsbuild.org/stable/reference/subsystems/coverage-py)
 - import-linter, vulture, custom scripts, and npm tools need hand-written `adhoc_tool` or `shell_command` targets.
 
 Concurrent lanes and xdist tuning usually remove most gate time at a small fraction of this cost.

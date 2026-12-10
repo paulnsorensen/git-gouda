@@ -70,17 +70,23 @@ def pytest_xdist_auto_num_workers(config):
 
 A `conftest.py` hook overrides the `PYTEST_XDIST_AUTO_NUM_WORKERS` environment variable.
 Read the variable in the hook, as shown, so an explicit pin still works.
-`TEST_WORKERS_MAX` is a hard cap. Without it, the hook keeps at least two workers on a busy host.
+An explicit `PYTEST_XDIST_AUTO_NUM_WORKERS` pin takes precedence over `TEST_WORKERS_MAX`.
+For automatic sizing, `TEST_WORKERS_MAX` defaults to the CPU count and caps the worker count.
+A one-core host defaults to one worker. An explicit cap of one also starts one worker.
+On hosts with at least two cores, the hook keeps at least two workers on a busy host unless a lower cap is set.
 The worker count does not change after the run starts.
 
 For Rust, cargo and nextest have no load option.
-Compute the count in the recipe. Pass `cargo build -j N` for build jobs and `cargo nextest run --test-threads N` for tests.
-The two limits are separate. Set both when one gate builds and tests.
+Compute the count in the recipe. Pass `cargo build -j N` for build jobs.
+For a nextest gate that builds and tests, pass `cargo nextest run --build-jobs N --test-threads N`.
+The two options limit compilation and test concurrency in the same command.
 
 ### Job queue
 
-GNU `sem` gives one counted queue to all processes of one user account that use the same `--id`. [sem](https://www.gnu.org/software/parallel/sem.html)
-`sem` stores semaphores in `~/.parallel/semaphores/`. Accounts with different home directories do not share a queue.
+GNU `sem` provides a counted queue identified by `--id` in its semaphore directory. [sem](https://www.gnu.org/software/parallel/sem.html)
+By default, `sem` stores semaphores in `~/.parallel/semaphores/`.
+Jobs share a queue only when they use the same `--id` and a common `PARALLEL_HOME` directory.
+Separate home directories without a common `PARALLEL_HOME` keep separate queues.
 
 ```bash
 sem --id heavy -j 3 --load 80% --fg just check
