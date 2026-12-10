@@ -179,12 +179,12 @@
       "kind": "task",
       "family": "shared-host",
       "prompt": "Five worktrees run just check at the same time on one 24-core host, and the load average goes above 100. Fix it. The repo snapshot is under evals/files/python-xdist.",
-      "expected_output": "The skill reads the shared-host reference, checks for CPU oversubscription from the per-worktree worker counts, proposes a load-aware worker count or a machine-wide queue, and measures concurrent gates before it recommends a policy.",
+      "expected_output": "The skill reads the shared-host reference, checks for CPU oversubscription from the per-worktree worker counts, proposes a load-aware worker count or a job queue, and measures concurrent gates before it recommends a policy.",
       "files": ["evals/files/python-xdist/justfile"],
       "expected_skill": "build-optimize",
       "assertions": [
         "The answer names one xdist worker for each core in each worktree as the cause to confirm.",
-        "The answer proposes at least one shared-host control: a load-aware worker count, a machine-wide queue, or a per-job cgroup.",
+        "The answer proposes at least one shared-host control: a load-aware worker count, a job queue, or a per-job cgroup.",
         "The run plan measures the gate in several worktrees at once.",
         "The answer marks a recommendation as untested until it measures concurrent gates."
       ]

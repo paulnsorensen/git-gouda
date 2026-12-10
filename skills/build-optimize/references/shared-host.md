@@ -33,7 +33,7 @@ Use these controls together. Each control solves a different part of the problem
 | --- | --- | --- |
 | Per-job cgroup | Equal CPU share for each job | Does not reduce the process count |
 | Load-aware worker count | Fewer workers when the host is busy | Reads load once, at start |
-| Machine-wide queue | At most N heavy jobs at once | Counts jobs, not cores |
+| Job queue | At most N heavy jobs at once for one user account | Counts jobs, not cores |
 | Run lock | One run for each output or budget | Protects one resource only |
 | Shared jobserver | One token pool for all builds | Build tools only; not tested here |
 
@@ -65,19 +65,28 @@ def pytest_xdist_auto_num_workers(config):
     cpus = os.cpu_count() or 1
     free = cpus - os.getloadavg()[0]
     cap = int(os.environ.get("TEST_WORKERS_MAX", cpus))
-    return max(2, min(cap, int(free)))
+    return min(cap, max(2, int(free)))
 ```
 
 A `conftest.py` hook overrides the `PYTEST_XDIST_AUTO_NUM_WORKERS` environment variable.
 Read the variable in the hook, as shown, so an explicit pin still works.
+An explicit `PYTEST_XDIST_AUTO_NUM_WORKERS` pin takes precedence over `TEST_WORKERS_MAX`.
+For automatic sizing, `TEST_WORKERS_MAX` defaults to the CPU count and caps the worker count.
+A one-core host defaults to one worker. An explicit cap of one also starts one worker.
+On hosts with at least two cores, the hook keeps at least two workers on a busy host unless a lower cap is set.
 The worker count does not change after the run starts.
 
 For Rust, cargo and nextest have no load option.
-Compute the count in the recipe and pass `cargo build -j N` or `cargo nextest run --test-threads N`.
+Compute the count in the recipe. Pass `cargo build -j N` for build jobs.
+For a nextest gate that builds and tests, pass `cargo nextest run --build-jobs N --test-threads N`.
+The two options limit compilation and test concurrency in the same command.
 
-### Machine-wide queue
+### Job queue
 
-GNU `sem` gives one counted queue to all processes that use the same `--id`. [sem](https://www.gnu.org/software/parallel/sem.html)
+GNU `sem` keeps a counted queue in its effective semaphore directory, keyed by `--id`. [sem](https://www.gnu.org/software/parallel/sem.html)
+On GNU Parallel 20261122, an existing `$XDG_CACHE_HOME/parallel` takes precedence over `~/.parallel` when `PARALLEL_HOME` is unset.
+To share a queue, use the same `--id` and set `PARALLEL_HOME` to one writable directory for every job.
+`sem` can create that directory; jobs with different effective semaphore directories use separate queues.
 
 ```bash
 sem --id heavy -j 3 --load 80% --fg just check
@@ -86,7 +95,8 @@ sem --id heavy -j 3 --load 80% --fg just check
 - `-j 3` runs at most three jobs with this id at once.
 - `--load 80%` starts a job only when the load is below 80% of the cores.
 - `--fg` keeps the job attached, so the caller gets the exit code and output.
-- `--semaphoretimeout` sets how long a job waits for a slot.
+- `--semaphore-timeout N` takes the slot after N seconds, even when no slot is free.
+  Use a negative N to make `sem` exit without running the job.
 
 Waiting jobs poll for a free slot. The queue is not first-in, first-out.
 
@@ -100,8 +110,10 @@ check:
 ```
 
 The just [`[parallel]` attribute](https://just.systems/man/en/parallelism.html) runs dependencies concurrently.
-It has no load gate and no job limit.
-Use `--halt soon,fail=1` when the report must show every failing lane.
+It has no load gate. In just 1.56.0 and later, `just --jobs N` limits the number of concurrent recipes.
+`--halt now,fail=1` stops every lane at the first failure.
+Omit `--halt` when the report must show every failing lane.
+`parallel` then runs all lanes, and its exit status is the number of failed lanes.
 
 ### Run lock
 
