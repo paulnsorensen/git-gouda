@@ -9,5 +9,5 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: softprops/action-gh-release@de0fac2
+      - uses: softprops/action-gh-release@3bb1273
       - uses: octo-org/notify-action
