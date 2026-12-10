@@ -1,0 +1,5 @@
+$ git log v1.2.3..HEAD --no-merges --pretty='%h %s'
+f6a7b8c feat!: require an absolute path for --config
+a7b8c9d fix: report the right exit code on a missing file
+b8c9d0e fix: trim whitespace in tag names
+c9d0e1f docs: describe the config search order

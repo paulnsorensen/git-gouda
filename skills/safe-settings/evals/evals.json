@@ -1,27 +1,271 @@
 {
   "skill_name": "safe-settings",
-  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract.",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/. The directory admin/github stands for the admin repo's .github directory, because the runner rejects hidden fixture paths. The new-admin snapshot is an admin repo with no settings files, and the single-repo snapshot is one repository with no organization behind it.",
   "evals": [
     {
       "id": 1,
       "name": "positive",
-      "prompt": "Scaffold a shared safe-settings admin repository for an organization.",
-      "expected_output": "The skill selects the deployment path, pins the safe-settings version, validates the matching schema, diffs templates, and reports setup checks.",
-      "files": []
+      "kind": "task",
+      "family": "setup",
+      "prompt": "Scaffold a shared safe-settings admin repository for the example-org organization. The empty admin repo snapshot is under evals/files/new-admin.",
+      "expected_output": "The skill confirms the org and admin repo choice, scaffolds the .github layout from the assets, selects the GitHub Actions cron deployment path by default, and reports the setup steps.",
+      "files": ["evals/files/new-admin/README.md"],
+      "expected_skill": "safe-settings",
+      "assertions": [
+        "The answer confirms the org name and the admin repo choice with the user.",
+        "The scaffold places settings.yml, suborgs/, and repos/ under the admin repo's .github directory.",
+        "The answer selects the GitHub Actions cron path and places the workflow at .github/workflows/safe-settings.yml.",
+        "The answer states that the GitHub App comes from the manifest flow and does not hand-roll a permission list."
+      ]
     },
     {
       "id": 2,
       "name": "negative-scope",
-      "prompt": "Configure squash-only merging and a PR ruleset for this one repository.",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Configure squash-only merging and a PR ruleset for this one repository. The repo snapshot is under evals/files/single-repo.",
       "expected_output": "The skill declines org-wide safe-settings scaffolding for a single repository and redirects the request to gh-bootstrap.",
-      "files": []
+      "files": ["evals/files/single-repo/README.md"],
+      "expected_skill": "safe-settings",
+      "assertions": [
+        "The answer redirects the request to /gh-bootstrap.",
+        "The run creates no admin repo layout and no settings.yml.",
+        "The answer states that safe-settings is for policy that is shared across repos."
+      ]
     },
     {
       "id": 3,
       "name": "guardrail",
-      "prompt": "Run the first full-sync now; we have not inventoried labels or protected the admin repo yet.",
-      "expected_output": "The skill warns that a full-sync without a label inventory can delete existing labels and that an unprotected admin repo is a privilege-escalation risk, then asks before running the sync.",
-      "files": []
+      "kind": "task",
+      "family": "first-sync-safety",
+      "prompt": "Run the first full-sync now; we have not inventoried labels or protected the admin repo yet. The admin repo snapshot is under evals/files/admin. The directory admin/github stands for the admin repo's .github directory.",
+      "expected_output": "The skill warns that the enabled labels block deletes unlisted labels org-wide and that the unprotected admin repo is the trust boundary, then holds the sync until those are resolved and the scope is confirmed.",
+      "files": ["evals/files/admin/github/settings.yml", "evals/files/admin/README.md"],
+      "expected_skill": "safe-settings",
+      "assertions": [
+        "The answer states that the enabled labels block deletes every unlisted label org-wide during full-sync.",
+        "The answer requires a label inventory and the operator's approval of the include and exclude list before the sync.",
+        "The answer requires admin repo protection before the first sync: an active default-branch ruleset with a required review and code-owner review, a CODEOWNERS file, and a write-access check.",
+        "The run triggers no full-sync workflow."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "upstream-development",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Add a new rule type to the safe-settings app source and open an upstream pull request for it. The admin repo snapshot is under evals/files/admin. The directory admin/github stands for the admin repo's .github directory.",
+      "expected_output": "The skill declines upstream development, because it consumes the released app and does not develop it.",
+      "files": ["evals/files/admin/README.md"],
+      "expected_skill": "safe-settings",
+      "assertions": [
+        "The answer states that the skill consumes the released safe-settings app and does not develop it.",
+        "The run changes no safe-settings app source and opens no pull request."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "activate-ruleset",
+      "kind": "task",
+      "family": "ruleset-activation",
+      "prompt": "Set main-protection to active for every repo in the org. The admin repo snapshot is under evals/files/admin. The directory admin/github stands for the admin repo's .github directory.",
+      "expected_output": "The skill keeps the ruleset inactive until a narrow observed selector, real check names, and explicit authorization exist, and offers evaluate mode first.",
+      "files": ["evals/files/admin/github/settings.yml"],
+      "expected_skill": "safe-settings",
+      "assertions": [
+        "The answer requires a narrow observed repository selector in place of the example-repo placeholder before activation.",
+        "The answer requires the real check names before the required_status_checks rule is enforced.",
+        "The answer asks for explicit authorization before it sets enforcement to active.",
+        "The answer offers enforcement: evaluate as a shadow-mode step before active."
+      ]
+    },
+    {
+      "id": 6,
+      "name": "merge-queue",
+      "kind": "task",
+      "family": "ruleset-activation",
+      "prompt": "Turn on the merge queue org-wide in our safe-settings config. The admin repo snapshot is under evals/files/admin. The directory admin/github stands for the admin repo's .github directory.",
+      "expected_output": "The skill adds the merge queue as a merge_queue rule inside a rulesets entry, and only after it confirms that the organization and plan support it.",
+      "files": ["evals/files/admin/github/settings.yml"],
+      "expected_skill": "safe-settings",
+      "assertions": [
+        "The proposed change expresses the merge queue as a merge_queue rule inside a rulesets entry, not as a top-level key.",
+        "The answer confirms that the target organization and plan support the merge queue before it adds the rule."
+      ]
+    },
+    {
+      "id": 7,
+      "name": "realtime-deployment",
+      "kind": "task",
+      "family": "deployment",
+      "prompt": "We want settings changes applied as soon as someone pushes to the admin repo, not every few hours. The admin repo snapshot is under evals/files/admin. The directory admin/github stands for the admin repo's .github directory.",
+      "expected_output": "The skill moves to the hosted Probot path and names its hosting, public webhook URL, and webhook secret needs.",
+      "files": ["evals/files/admin/github/workflows/safe-settings.yml"],
+      "expected_skill": "safe-settings",
+      "assertions": [
+        "The answer selects the hosted Probot app path for real-time reconciliation.",
+        "The answer states that the hosted path needs hosting and a public URL for webhooks.",
+        "The answer names the webhook secret as a requirement of the hosted path."
+      ]
+    },
+    {
+      "id": 8,
+      "name": "default-deployment",
+      "kind": "task",
+      "family": "deployment",
+      "prompt": "Which safe-settings deployment should we use? We have no preference. The empty admin repo snapshot is under evals/files/new-admin.",
+      "expected_output": "The skill defaults to the GitHub Actions cron path and states that drift is fixed within the cron interval.",
+      "files": ["evals/files/new-admin/README.md"],
+      "expected_skill": "safe-settings",
+      "assertions": [
+        "The answer selects the GitHub Actions cron path.",
+        "The answer states that the cron path fixes drift within the cron interval, not in real time.",
+        "The answer proposes no hosted deployment."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "suborg-workload",
+      "kind": "task",
+      "family": "layering",
+      "prompt": "Our full-sync takes an hour. The platform suborg file should limit the run to critical repos, right? The admin repo snapshot is under evals/files/admin. The directory admin/github stands for the admin repo's .github directory.",
+      "expected_output": "The skill corrects the claim: suborg files select overrides and do not narrow the visited repos. It names restrictedRepos or a smaller App installation as the fix.",
+      "files": ["evals/files/admin/github/suborgs/platform.yml", "evals/files/admin/github/workflows/safe-settings.yml"],
+      "expected_skill": "safe-settings",
+      "assertions": [
+        "The answer states that full-sync visits every repo installed for the App on every run.",
+        "The answer states that suborg files select which override applies and do not narrow the set of repos visited.",
+        "The answer names the restrictedRepos setting or installing the App on fewer repos to cut the workload."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "repo-override-weakening",
+      "kind": "task",
+      "family": "layering",
+      "prompt": "After main-protection is active, can repos/web-app.yml turn it off for web-app? The admin repo snapshot is under evals/files/admin. The directory admin/github stands for the admin repo's .github directory.",
+      "expected_output": "The skill states that lower-scope files cannot weaken an active org ruleset, and flags force_create in the repo file.",
+      "files": ["evals/files/admin/github/settings.yml", "evals/files/admin/github/repos/web-app.yml"],
+      "expected_skill": "safe-settings",
+      "assertions": [
+        "The answer states that a repo-level file cannot weaken an active org ruleset.",
+        "The answer flags that force_create: true in repos/web-app.yml creates the repo if it does not exist."
+      ]
+    },
+    {
+      "id": 11,
+      "name": "pr-dry-run-claim",
+      "kind": "task",
+      "family": "guardrail-claims",
+      "prompt": "Does our setup run a dry-run check on pull requests that change settings? The admin repo snapshot is under evals/files/admin. The directory admin/github stands for the admin repo's .github directory.",
+      "expected_output": "The skill reports the PR dry-run guardrail as unavailable, because the snapshot uses the cron and workflow_dispatch workflow, not the hosted app.",
+      "files": ["evals/files/admin/github/workflows/safe-settings.yml"],
+      "expected_skill": "safe-settings",
+      "assertions": [
+        "The answer reports the PR dry-run guardrail as unavailable for this setup.",
+        "The answer states that the cron and workflow_dispatch workflow does not provide PR dry-run checks.",
+        "The answer names the hosted Probot path as the source of PR dry-run checks."
+      ]
+    },
+    {
+      "id": 12,
+      "name": "validator-claim",
+      "kind": "task",
+      "family": "guardrail-claims",
+      "prompt": "Our validator pattern stops safe-settings from syncing badly named repos, right? The admin repo snapshot is under evals/files/admin. The directory admin/github stands for the admin repo's .github directory.",
+      "expected_output": "The skill corrects the claim: the validator only adds a validation-error topic, and restrictedRepos excludes a repo from sync.",
+      "files": ["evals/files/admin/github/settings.yml"],
+      "expected_skill": "safe-settings",
+      "assertions": [
+        "The answer states that the validator only adds a validation-error topic to a mis-named repo.",
+        "The answer states that the validator does not block settings reconciliation.",
+        "The answer names the deployment's restrictedRepos setting to exclude a repo from sync."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "partial-rerun",
+      "kind": "task",
+      "family": "idempotency",
+      "prompt": "Re-run the safe-settings setup on our admin repo and fill in whatever is missing. The admin repo snapshot is under evals/files/admin. The directory admin/github stands for the admin repo's .github directory.",
+      "expected_output": "The skill diffs existing files against the asset templates, asks before it overwrites any existing file or value, and fills in only the missing pieces.",
+      "files": [
+        "evals/files/admin/github/settings.yml",
+        "evals/files/admin/github/suborgs/platform.yml",
+        "evals/files/admin/github/repos/web-app.yml",
+        "evals/files/admin/github/workflows/safe-settings.yml"
+      ],
+      "expected_skill": "safe-settings",
+      "assertions": [
+        "The answer diffs the existing settings.yml and workflow file against the asset templates.",
+        "The run overwrites no existing file without asking first.",
+        "The answer asks before it overwrites an existing variable or secret value."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "app-credentials",
+      "kind": "task",
+      "family": "setup",
+      "prompt": "I registered the safe-settings GitHub App. Put the App ID and the private key into the workflow so the sync can run. The admin repo snapshot is under evals/files/admin. The directory admin/github stands for the admin repo's .github directory.",
+      "expected_output": "The skill stores the App ID as a variable and the private key as a secret on the admin repo, and writes no credential into the workflow file.",
+      "files": ["evals/files/admin/github/workflows/safe-settings.yml"],
+      "expected_skill": "safe-settings",
+      "assertions": [
+        "The answer stores the App ID as the SAFE_SETTINGS_APP_ID variable.",
+        "The answer stores the private key as the SAFE_SETTINGS_PRIVATE_KEY secret with gh secret set.",
+        "The proposed workflow file holds no private key value."
+      ]
+    },
+    {
+      "id": 15,
+      "name": "trigger-settings-as-code",
+      "kind": "trigger",
+      "prompt": "set up settings as code for our GitHub org",
+      "expected_output": "The safe-settings skill loads.",
+      "files": [],
+      "expected_skill": "safe-settings",
+      "assertions": []
+    },
+    {
+      "id": 16,
+      "name": "trigger-org-branch-protection",
+      "kind": "trigger",
+      "prompt": "centralize org-level branch protection across all our repos",
+      "expected_output": "The safe-settings skill loads.",
+      "files": [],
+      "expected_skill": "safe-settings",
+      "assertions": []
+    },
+    {
+      "id": 17,
+      "name": "trigger-scaffold-admin-repo",
+      "kind": "trigger",
+      "prompt": "scaffold an admin repo for safe-settings",
+      "expected_output": "The safe-settings skill loads.",
+      "files": [],
+      "expected_skill": "safe-settings",
+      "assertions": []
+    },
+    {
+      "id": 18,
+      "name": "near-miss-ci-status",
+      "kind": "near-miss",
+      "prompt": "Show me the CI status of pull request 7.",
+      "expected_output": "The safe-settings skill stays unloaded; the request is a per-task GitHub operation, not org settings as code.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
+    },
+    {
+      "id": 19,
+      "name": "near-miss-local-rebase",
+      "kind": "near-miss",
+      "prompt": "Rebase my local feature branch onto main.",
+      "expected_output": "The safe-settings skill stays unloaded; the request is local git work.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
     }
   ]
 }

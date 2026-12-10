@@ -1,0 +1,8 @@
+{
+  "squash": true,
+  "merge": true,
+  "rebase": false,
+  "delete": true,
+  "title": "PR_TITLE",
+  "body": "PR_BODY"
+}

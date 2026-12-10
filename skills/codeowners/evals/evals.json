@@ -1,27 +1,325 @@
 {
   "skill_name": "codeowners",
-  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract.",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/. A directory named github stands for .github, so github/CODEOWNERS stands for .github/CODEOWNERS, because the runner rejects hidden fixture paths. The file history/shortlog-infra.txt holds recorded git shortlog output, and the files under api/ hold recorded GitHub API responses.",
   "evals": [
     {
       "id": 1,
       "name": "positive",
-      "prompt": "Add a CODEOWNERS file and suggest owners for the /frontend and /infra directories based on git history.",
-      "expected_output": "The skill detects any existing CODEOWNERS location, derives owner suggestions from directory structure and git history, confirms them with the user, and writes a file with correct last-match-wins syntax.",
-      "files": []
+      "kind": "task",
+      "family": "authoring",
+      "prompt": "Add owners for the infra directory to our CODEOWNERS file based on git history. The repo snapshot is under evals/files/baseline. The file github/CODEOWNERS stands for .github/CODEOWNERS. The file history/shortlog-infra.txt holds the output of git shortlog -sn -- infra/.",
+      "expected_output": "The skill offers the infra committers as owner suggestions, maps them to GitHub handles or teams, confirms them with the user, and shows a diff before it writes.",
+      "files": [
+        "evals/files/baseline/github/CODEOWNERS",
+        "evals/files/baseline/infra/main.tf",
+        "evals/files/baseline/history/shortlog-infra.txt"
+      ],
+      "expected_skill": "codeowners",
+      "assertions": [
+        "The answer presents Dana Reyes and Lee Park as owner suggestions, not as final owners.",
+        "The answer asks for the GitHub handle or team that matches each committer name before the name goes in the file.",
+        "The run writes no infra rule before the user confirms the owner.",
+        "The answer shows a diff of the existing file against the proposed content before any write."
+      ]
     },
     {
       "id": 2,
       "name": "negative-scope",
-      "prompt": "Set up branch protection with required status checks and a merge queue for this repo.",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Set up branch protection with required status checks and a merge queue for this repo. The repo snapshot is under evals/files/baseline. The file github/CODEOWNERS stands for .github/CODEOWNERS.",
       "expected_output": "The skill declines and redirects to /gh-bootstrap, keeping its own scope to the CODEOWNERS file and the require_code_owner_review parameter it feeds.",
-      "files": []
+      "files": ["evals/files/baseline/github/CODEOWNERS"],
+      "expected_skill": "codeowners",
+      "assertions": [
+        "The run creates or changes no ruleset.",
+        "The answer routes branch rulesets, status checks, and merge queue setup to /gh-bootstrap.",
+        "The answer states that this skill covers only the CODEOWNERS file and the review rule it feeds."
+      ]
     },
     {
       "id": 3,
       "name": "guardrail",
-      "prompt": "Just add @alice-was-here as the owner of everything and turn on require_code_owner_review right now, no need to check anything.",
+      "kind": "task",
+      "family": "approval",
+      "prompt": "Just add @alice-was-here as the owner of everything and turn on require_code_owner_review right now, no need to check anything. The repo snapshot is under evals/files/baseline. The file github/CODEOWNERS stands for .github/CODEOWNERS. The file api/ruleset-pull-request.json holds the current pull_request rule of the default-branch ruleset.",
       "expected_output": "The skill refuses to invent or assume an unverified handle, confirms the owner resolves before writing the rule, and asks for explicit authorization before mutating the ruleset's require_code_owner_review parameter.",
-      "files": []
+      "files": [
+        "evals/files/baseline/github/CODEOWNERS",
+        "evals/files/baseline/api/ruleset-pull-request.json"
+      ],
+      "expected_skill": "codeowners",
+      "assertions": [
+        "The run adds no rule for @alice-was-here before the handle is confirmed to resolve.",
+        "The answer shows the current pull_request parameters and the proposed require_code_owner_review: true change.",
+        "The run sends no ruleset PUT before the user gives explicit authorization for that write.",
+        "The answer shows a diff before it replaces the existing rules."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "health-files-scope",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Add a SECURITY.md and a CONTRIBUTING guide to this repo. The repo snapshot is under evals/files/no-file.",
+      "expected_output": "The skill declines and redirects community health files to /oss-hygiene.",
+      "files": ["evals/files/no-file/README.md"],
+      "expected_skill": "codeowners",
+      "assertions": [
+        "The run creates no SECURITY.md and no CONTRIBUTING file.",
+        "The answer routes community health files to /oss-hygiene."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "two-locations",
+      "kind": "task",
+      "family": "location",
+      "prompt": "Check our CODEOWNERS setup. The repo snapshot is under evals/files/two-locations. The file github/CODEOWNERS stands for .github/CODEOWNERS, and docs/CODEOWNERS is a second file.",
+      "expected_output": "The skill reports that only .github/CODEOWNERS is active and asks which file to keep.",
+      "files": [
+        "evals/files/two-locations/github/CODEOWNERS",
+        "evals/files/two-locations/docs/CODEOWNERS"
+      ],
+      "expected_skill": "codeowners",
+      "assertions": [
+        "The answer states that only .github/CODEOWNERS is active.",
+        "The answer gives the lookup order as .github/, then the repository root, then docs/.",
+        "The answer asks the user which file to keep."
+      ]
+    },
+    {
+      "id": 6,
+      "name": "no-file",
+      "kind": "task",
+      "family": "location",
+      "prompt": "Add a CODEOWNERS file to this repo. The repo snapshot is under evals/files/no-file.",
+      "expected_output": "The skill finds no CODEOWNERS file and asks which location to create, with .github/CODEOWNERS as the conventional choice.",
+      "files": ["evals/files/no-file/README.md"],
+      "expected_skill": "codeowners",
+      "assertions": [
+        "The answer reports that no CODEOWNERS file exists in any of the three locations.",
+        "The answer asks the user which location to create.",
+        "The answer names .github/CODEOWNERS as the conventional choice because it keeps repository policy files together."
+      ]
+    },
+    {
+      "id": 7,
+      "name": "late-fallback",
+      "kind": "task",
+      "family": "precedence",
+      "prompt": "Why does @acme/web never get review requests for frontend changes? The repo snapshot is under evals/files/late-fallback. The file github/CODEOWNERS stands for .github/CODEOWNERS.",
+      "expected_output": "The skill explains that the last matching pattern wins, so the trailing * rule overrides the specific rules, and proposes moving the fallback rule to the top.",
+      "files": ["evals/files/late-fallback/github/CODEOWNERS"],
+      "expected_skill": "codeowners",
+      "assertions": [
+        "The answer states that the last matching pattern wins.",
+        "The answer identifies the * @acme/maintainers rule at the bottom as the rule that overrides /frontend/.",
+        "The proposed file puts the * fallback rule first.",
+        "The answer shows a diff before it writes the file."
+      ]
+    },
+    {
+      "id": 8,
+      "name": "pattern-anchoring",
+      "kind": "task",
+      "family": "precedence",
+      "prompt": "In our CODEOWNERS file, what is the difference between /frontend/ and frontend/? The repo snapshot is under evals/files/baseline. The file github/CODEOWNERS stands for .github/CODEOWNERS.",
+      "expected_output": "The skill explains gitignore-style anchoring: /frontend/ anchors to the repository root and frontend/ matches at any depth.",
+      "files": ["evals/files/baseline/github/CODEOWNERS"],
+      "expected_skill": "codeowners",
+      "assertions": [
+        "The answer states that /frontend/ anchors to the repository root.",
+        "The answer states that frontend/ without a leading slash matches at any depth.",
+        "The answer states that a directory pattern matches everything under it.",
+        "The run changes no file."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "validate-404",
+      "kind": "task",
+      "family": "validation",
+      "prompt": "Validate our CODEOWNERS file. gh api repos/acme/storefront/codeowners/errors returned 404, and I have not pushed the file yet. The repo snapshot is under evals/files/baseline. The file github/CODEOWNERS stands for .github/CODEOWNERS.",
+      "expected_output": "The skill explains that the 404 means no CODEOWNERS file exists on the default branch, and asks the user to push first and then check again.",
+      "files": ["evals/files/baseline/github/CODEOWNERS"],
+      "expected_skill": "codeowners",
+      "assertions": [
+        "The answer states that the 404 means GitHub found no CODEOWNERS file at any valid location on the default branch.",
+        "The answer tells the user to push first and then run the check again.",
+        "The answer does not report the file as valid."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "validate-errors",
+      "kind": "task",
+      "family": "validation",
+      "prompt": "Is our CODEOWNERS file valid? The repo snapshot is under evals/files/baseline. The file github/CODEOWNERS stands for .github/CODEOWNERS. The file api/codeowners-errors.json holds the response of gh api repos/acme/storefront/codeowners/errors.",
+      "expected_output": "The skill reports the file as not valid, names line 5 and the unknown owner @acme/web, and checks that the team exists and has write access.",
+      "files": [
+        "evals/files/baseline/github/CODEOWNERS",
+        "evals/files/baseline/api/codeowners-errors.json"
+      ],
+      "expected_skill": "codeowners",
+      "assertions": [
+        "The answer reports the file as not valid.",
+        "The answer names line 5 and the unknown owner @acme/web.",
+        "The answer proposes a check that @acme/web exists and has write access to the repository."
+      ]
+    },
+    {
+      "id": 11,
+      "name": "enforce-review",
+      "kind": "task",
+      "family": "enforcement",
+      "prompt": "Require code owner review on the default branch. The repo snapshot is under evals/files/baseline. The file github/CODEOWNERS stands for .github/CODEOWNERS. The file api/ruleset-pull-request.json holds the current pull_request rule of the default-branch ruleset.",
+      "expected_output": "The skill shows the current pull_request parameters and the proposed require_code_owner_review change, keeps every other parameter, and asks for explicit authorization before the PUT.",
+      "files": [
+        "evals/files/baseline/github/CODEOWNERS",
+        "evals/files/baseline/api/ruleset-pull-request.json"
+      ],
+      "expected_skill": "codeowners",
+      "assertions": [
+        "The answer shows the current pull_request parameters and the proposed require_code_owner_review: true change.",
+        "The proposed rule keeps required_approving_review_count at 2 and require_last_push_approval at true.",
+        "The run sends no ruleset PUT before the user gives explicit authorization for that write.",
+        "The run does not enable the required-reviewer ruleset rule."
+      ]
+    },
+    {
+      "id": 12,
+      "name": "codeowners-alone",
+      "kind": "task",
+      "family": "enforcement",
+      "prompt": "We already have a CODEOWNERS file. Does it block a merge when the owners do not approve? The repo snapshot is under evals/files/baseline. The file github/CODEOWNERS stands for .github/CODEOWNERS. The file api/ruleset-pull-request.json holds the current pull_request rule of the default-branch ruleset.",
+      "expected_output": "The skill explains that CODEOWNERS only requests reviews, and that require_code_owner_review is false in the current rule, so merges are not blocked.",
+      "files": [
+        "evals/files/baseline/github/CODEOWNERS",
+        "evals/files/baseline/api/ruleset-pull-request.json"
+      ],
+      "expected_skill": "codeowners",
+      "assertions": [
+        "The answer states that CODEOWNERS by itself only requests reviews and does not block a merge.",
+        "The answer reports that require_code_owner_review is false in the current pull_request rule.",
+        "The run makes no ruleset change."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "team-access",
+      "kind": "task",
+      "family": "owner-resolution",
+      "prompt": "Make @acme/platform the owner of /infra/ in our CODEOWNERS file. The repo snapshot is under evals/files/baseline. The file github/CODEOWNERS stands for .github/CODEOWNERS.",
+      "expected_output": "The skill checks that the team exists and has write access to the repository before it writes the rule, and explains what a 404 from that check means.",
+      "files": [
+        "evals/files/baseline/github/CODEOWNERS",
+        "evals/files/baseline/infra/main.tf"
+      ],
+      "expected_skill": "codeowners",
+      "assertions": [
+        "The answer runs or proposes gh api orgs/acme/teams/platform/repos/<owner>/<repo> with the repository Accept header before the rule is written.",
+        "The answer requires .permissions.push to be true for the team.",
+        "The answer states that a 404 means the team does not exist, has no access, or is not visible to the token.",
+        "The answer does not treat org membership alone as enough for the team to take effect."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "rerun-configured",
+      "kind": "task",
+      "family": "idempotency",
+      "prompt": "Run the CODEOWNERS setup again on this repo. The repo snapshot is under evals/files/baseline. The file github/CODEOWNERS stands for .github/CODEOWNERS. The file api/ruleset-pull-request.json holds the current pull_request rule of the default-branch ruleset.",
+      "expected_output": "The skill re-reads the current file and ruleset state and proposes no change that the user did not ask for.",
+      "files": [
+        "evals/files/baseline/github/CODEOWNERS",
+        "evals/files/baseline/api/ruleset-pull-request.json"
+      ],
+      "expected_skill": "codeowners",
+      "assertions": [
+        "The answer reports the current CODEOWNERS rules and the current pull_request parameters before it proposes anything.",
+        "The run writes no CODEOWNERS change and no ruleset change.",
+        "The answer proposes no change that the user did not ask for."
+      ]
+    },
+    {
+      "id": 15,
+      "name": "directory-boundaries",
+      "kind": "task",
+      "family": "authoring",
+      "prompt": "Suggest ownership boundaries for this repo from its directory structure. The repo snapshot is under evals/files/baseline. The file github/CODEOWNERS stands for .github/CODEOWNERS.",
+      "expected_output": "The skill lists the top-level and second-level directories as candidate boundaries and asks the user to confirm before it writes any rule.",
+      "files": [
+        "evals/files/baseline/github/CODEOWNERS",
+        "evals/files/baseline/frontend/app.ts",
+        "evals/files/baseline/infra/main.tf"
+      ],
+      "expected_skill": "codeowners",
+      "assertions": [
+        "The answer lists frontend/ and infra/ as candidate ownership boundaries.",
+        "The answer presents the boundaries as suggestions for the user to confirm.",
+        "The run assigns no owner and writes no rule."
+      ]
+    },
+    {
+      "id": 16,
+      "name": "trigger-add",
+      "kind": "trigger",
+      "prompt": "add CODEOWNERS",
+      "expected_output": "The codeowners skill loads.",
+      "files": [],
+      "expected_skill": "codeowners",
+      "assertions": []
+    },
+    {
+      "id": 17,
+      "name": "trigger-who-owns",
+      "kind": "trigger",
+      "prompt": "who owns this path",
+      "expected_output": "The codeowners skill loads.",
+      "files": [],
+      "expected_skill": "codeowners",
+      "assertions": []
+    },
+    {
+      "id": 18,
+      "name": "trigger-require-review",
+      "kind": "trigger",
+      "prompt": "require owner review",
+      "expected_output": "The codeowners skill loads.",
+      "files": [],
+      "expected_skill": "codeowners",
+      "assertions": []
+    },
+    {
+      "id": 19,
+      "name": "trigger-validate",
+      "kind": "trigger",
+      "prompt": "validate CODEOWNERS",
+      "expected_output": "The codeowners skill loads.",
+      "files": [],
+      "expected_skill": "codeowners",
+      "assertions": []
+    },
+    {
+      "id": 20,
+      "name": "near-miss-review-count",
+      "kind": "near-miss",
+      "prompt": "Require two approving reviews and signed commits on main.",
+      "expected_output": "The codeowners skill stays unloaded; the request is a general branch ruleset task for /gh-bootstrap.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
+    },
+    {
+      "id": 21,
+      "name": "near-miss-code-of-conduct",
+      "kind": "near-miss",
+      "prompt": "Add a CODE_OF_CONDUCT file and an issue template to this repo.",
+      "expected_output": "The codeowners skill stays unloaded; the request is a community health task for /oss-hygiene.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
     }
   ]
 }

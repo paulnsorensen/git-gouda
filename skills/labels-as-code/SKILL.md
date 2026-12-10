@@ -61,7 +61,7 @@ Compare the export against the proposed `.github/labels.yml` (create it from `as
 - `dependencies` — Dependabot and manual dependency-bump PRs.
 - `breaking` — a breaking change, called out at release time.
 
-Read `references/label-scheme.md` for the full table and for how `type/*` and `breaking` map onto `/gh-bootstrap`'s `.github/release.yml` categories (that file's `Breaking changes` bucket keys on `breaking-change`/`breaking`; its `Features`/`Fixes`/`Documentation`/`Internal` buckets key on bare Conventional-Commits-style names, not the `type/` prefix). If the repo already runs `/gh-bootstrap`'s release notes, either keep both label spellings on the affected PRs or extend `release.yml`'s category lists with the `type/*` names — `/gh-bootstrap` owns that file; this skill only documents the mapping.
+Read `references/label-scheme.md` when you need the full label table. Also read it before you map `type/*` and `breaking` onto `/gh-bootstrap`'s `.github/release.yml` categories. That file's `Breaking changes` bucket keys on `breaking-change`/`breaking`. Its `Features`/`Fixes`/`Documentation`/`Internal` buckets key on bare Conventional-Commits-style names, not the `type/` prefix. The repo may already run `/gh-bootstrap`'s release notes. In that case, either keep both label spellings on the affected PRs or extend `release.yml`'s category lists with the `type/*` names. `/gh-bootstrap` owns that file; this skill only documents the mapping.
 
 Ask the user whether to adopt the default set as-is, trim it, or start from the exported labels instead. Do not assume — a repo with an established label set may prefer to keep its own names.
 
@@ -88,7 +88,7 @@ gh label clone <owner>/<repo>
 
 For drift correction without a human running `gh label create` by hand, copy `assets/labels-sync.yml` to `.github/workflows/labels-sync.yml`. It runs `crazy-max/ghaction-github-labeler`, the maintained action verified for this skill (see `references/label-scheme.md` for the verification command and the current pinned SHA). The template ships with `skip-delete: true` — labels absent from `.github/labels.yml` are left alone, not deleted. Flip `skip-delete` to `false` only after the user explicitly authorizes deletions; the diff in step 1 shows exactly which labels that would remove. The template runs weekly on a `schedule` trigger, on each push to `main` that changes `.github/labels.yml` or the workflow file itself, and on manual `workflow_dispatch`.
 
-`EndBug/label-sync` is a viable alternative with the same shape (sync from a YAML file, delete-by-default gated by an option). Verify either action's latest release and SHA with `gh api repos/{owner}/{repo}` and the tag-to-commit lookup in `references/label-scheme.md` before pinning — do not reuse a SHA from this skill without re-verifying it against the current release.
+`EndBug/label-sync` is a viable alternative with the same shape (sync from a YAML file, delete-by-default gated by an option). Before pinning either action, verify its latest release and SHA. Use `gh api repos/{owner}/{repo}` and the tag-to-commit lookup in `references/label-scheme.md`. Do not reuse a SHA from this skill without re-verifying it against the current release.
 
 ### 4. Path-based PR labeling
 
@@ -101,7 +101,7 @@ LATEST=$(gh api repos/actions/labeler/releases/latest --jq '.tag_name')
 gh api repos/actions/labeler/git/ref/tags/"$LATEST" --jq '.object.sha'
 ```
 
-If the returned SHA does not match the comment in `assets/pr-labeler.yml`, update both the `uses:` line and its trailing version comment together — a stale comment next to a fresh SHA is worse than no comment.
+The returned SHA may not match the comment in `assets/pr-labeler.yml`. In that case, update both the `uses:` line and its trailing version comment together. A stale comment next to a fresh SHA is worse than no comment.
 
 ### 5. Verify
 
@@ -109,7 +109,7 @@ If the returned SHA does not match the comment in `assets/pr-labeler.yml`, updat
 gh label list --json name,color,description
 ```
 
-Confirm the output matches `.github/labels.yml` exactly (same names, colors, descriptions — modulo any labels the user chose to keep unmanaged). Then open a pull request that touches a path matched in `.github/labeler.yml` and confirm the expected label lands on it, either by watching the `labeler.yml` run or with:
+Confirm the output matches `.github/labels.yml` exactly: same names, colors, and descriptions. Ignore only the labels the user chose to keep unmanaged. Then open a pull request that touches a path matched in `.github/labeler.yml`. Confirm the expected label lands on it, either by watching the `labeler.yml` run or with:
 
 ```bash
 gh pr view <number> --json labels --jq '.labels[].name'

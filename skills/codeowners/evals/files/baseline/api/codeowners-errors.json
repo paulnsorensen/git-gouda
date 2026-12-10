@@ -1,0 +1,13 @@
+{
+  "errors": [
+    {
+      "line": 5,
+      "column": 13,
+      "kind": "Unknown owner",
+      "source": "/frontend/ @acme/web\n",
+      "suggestion": "make sure @acme/web exists and has write access to the repository",
+      "message": "Unknown owner on line 5: make sure @acme/web exists and has write access to the repository",
+      "path": ".github/CODEOWNERS"
+    }
+  ]
+}

@@ -7,6 +7,13 @@ Detect the package manager from lockfiles:
 - `yarn.lock` -> yarn
 - `package-lock.json` -> npm
 
+## Contents
+
+- Template (npm — adapt runner for other managers)
+- Bun variant
+- Monorepo (Turborepo/Nx)
+- Notes
+
 ## Template (npm — adapt runner for other managers)
 
 ```just

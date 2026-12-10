@@ -76,8 +76,8 @@ Copilot reads repo instructions across these surfaces:
 Path-specific files (`.github/instructions/*.instructions.md`) are fully
 supported on github.com for code-review and the cloud agent. IDE support for
 path-specific files lags — repo-wide file is the safer bet for IDE coverage.
-See `references/code-review-knobs.md` for the 2025-09-03 change that added
-path-scoped instruction support to Copilot code review specifically.
+Read `references/code-review-knobs.md` when you need the 2025-09-03 change that
+added path-scoped instruction support to Copilot code review specifically.
 
 ---
 
@@ -165,10 +165,11 @@ agentic workflows, expensive on premium-request quota.
 Requires Copilot Business/Enterprise on the org, or Copilot Pro for personal
 repos. The ruleset still installs without a license; reviews just don't fire.
 
-For the full knob inventory across repo / org / per-PR — including what
-Copilot review **cannot** do (no "request changes" mode, no severity
-threshold, no API re-request), the removed 4000-character instruction limit,
-and path-scoped instruction support — read `references/code-review-knobs.md`.
+Read `references/code-review-knobs.md` before you answer a question about
+Copilot review controls. It lists the full knob inventory across repo / org /
+per-PR. It also lists what Copilot review **cannot** do: no "request changes"
+mode, no severity threshold, and no API re-request. It also covers the removed
+4000-character instruction limit and path-scoped instruction support.
 
 Any live change made through `gh api` against the rulesets endpoint mutates
 repository settings. Show the rendered payload and get explicit user
@@ -183,7 +184,7 @@ authorization before sending the request.
    version you expect. Path-specific files appear when relevant paths are
    mentioned or attached.
 
-For PR review verification, look at the review comment metadata or trigger a
+For PR review verification, look at the review comment metadata. Or trigger a
 review on a PR that touches a glob covered by a path-specific file.
 
 ---
@@ -229,9 +230,9 @@ When the user says "audit our Copilot config":
 
 - A path-specific file with malformed YAML frontmatter is silently dropped.
   Validate frontmatter before committing.
-- If a glob isn't matching as expected, prefix with `**/` to cover nested
-  paths (`**/*.py` covers nested files; `*.py` may only cover the root,
-  depending on the glob engine).
+- If a glob isn't matching as expected, prefix it with `**/` to cover nested
+  paths. `**/*.py` covers nested files. `*.py` may only cover the root,
+  depending on the glob engine.
 - The IDE may cache instructions; reload the window after editing.
 - `AGENTS.md` is recursive — a deeply nested `AGENTS.md` overrides a higher
   one for files near it. Useful, but confusing if the user expects merging.

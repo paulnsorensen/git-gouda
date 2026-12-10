@@ -1,5 +1,12 @@
 # Ruby Justfile Recipes
 
+## Contents
+
+- Template (Rails)
+- Template (gem/library)
+- Coverage config (spec/spec_helper.rb)
+- Notes
+
 ## Template (Rails)
 
 ```just

@@ -1,0 +1,10 @@
+name: pr-title
+
+on:
+  pull_request:
+
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "TODO - add a PR title check"

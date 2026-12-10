@@ -1,0 +1,3 @@
+$ git status --short --branch
+## main...origin/main [behind 2]
+ M src/cli.py

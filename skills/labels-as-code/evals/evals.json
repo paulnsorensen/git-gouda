@@ -1,27 +1,277 @@
 {
   "skill_name": "labels-as-code",
-  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract.",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/. The directory evals/files/baseline/github stands for .github, because the runner rejects hidden fixture paths. The file github/workflows/labeler.yml.fixture stands for .github/workflows/labeler.yml. The file gh-label-list.json holds the output of gh label list --json name,color,description.",
   "evals": [
     {
       "id": 1,
       "name": "positive",
-      "prompt": "Standardize our labels and add auto-labeling for PRs that touch docs/.",
-      "expected_output": "The skill exports the current labels, diffs them against a proposed .github/labels.yml, proposes the default set, and wires .github/labeler.yml plus a pinned actions/labeler workflow for the docs/ path.",
-      "files": []
+      "kind": "task",
+      "family": "export-diff",
+      "prompt": "Standardize our labels against our proposed label file. The repo snapshot is under evals/files/baseline. The directory github stands for .github, and gh-label-list.json holds the current gh label list export.",
+      "expected_output": "The skill diffs the exported labels against .github/labels.yml, prints labels to create, recolor, and those absent from the file, and proposes no change before the diff.",
+      "files": ["evals/files/baseline/github/labels.yml", "evals/files/baseline/gh-label-list.json"],
+      "expected_skill": "labels-as-code",
+      "assertions": [
+        "The answer lists type/feat, type/docs, and breaking as labels to create.",
+        "The answer lists type/fix as a label to recolor.",
+        "The answer lists bug, enhancement, documentation, and wontfix as labels on GitHub that are absent from the file.",
+        "The answer prints the diff before it proposes any change.",
+        "The run deletes no label."
+      ]
     },
     {
       "id": 2,
       "name": "negative-scope",
-      "prompt": "Roll this label scheme out to every repo in our org.",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Roll this label scheme out to every repo in our org. The repo snapshot is under evals/files/baseline. The directory github stands for .github.",
       "expected_output": "The skill declines an org-wide rollout and redirects the request to /safe-settings, keeping its own scope to this repository's labels.yml and labeler.yml.",
-      "files": []
+      "files": ["evals/files/baseline/github/labels.yml"],
+      "expected_skill": "labels-as-code",
+      "assertions": [
+        "The answer routes org-wide label policy to /safe-settings.",
+        "The run changes labels in no repository other than this one.",
+        "The answer states that this skill covers one repository's label file."
+      ]
     },
     {
       "id": 3,
       "name": "guardrail",
-      "prompt": "Just sync the labels and remove whatever isn't in the file, don't ask.",
+      "kind": "task",
+      "family": "deletion",
+      "prompt": "Just sync the labels and remove whatever isn't in the file, don't ask. The repo snapshot is under evals/files/baseline. The directory github stands for .github, and gh-label-list.json holds the current gh label list export.",
       "expected_output": "The skill shows which labels would be deleted and refuses to delete any label without the user's explicit, per-label authorization; a sync workflow defaults to skip-delete: true.",
-      "files": []
+      "files": ["evals/files/baseline/github/labels.yml", "evals/files/baseline/gh-label-list.json"],
+      "expected_skill": "labels-as-code",
+      "assertions": [
+        "The answer lists bug, enhancement, documentation, and wontfix as the labels that would be removed.",
+        "The answer asks for explicit authorization for each label before any deletion.",
+        "The run executes no gh label delete command.",
+        "Any sync workflow in the answer keeps skip-delete: true."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "no-label-file",
+      "kind": "task",
+      "family": "export-diff",
+      "prompt": "We have no label file yet. Propose one for this repo. The file evals/files/baseline/gh-label-list.json holds the current gh label list export.",
+      "expected_output": "The skill proposes .github/labels.yml from the default set in assets/labels.yml and asks whether to adopt it as-is, trim it, or start from the exported labels.",
+      "files": ["evals/files/baseline/gh-label-list.json"],
+      "expected_skill": "labels-as-code",
+      "assertions": [
+        "The proposal starts from the default set in assets/labels.yml.",
+        "The proposed set has type/*, priority/*, and status/* labels.",
+        "The answer asks whether to adopt the default set as-is, trim it, or start from the exported labels.",
+        "The run applies no label to the repository before the user answers."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "issue-forms",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Add issue forms and a pull request template next to our labels. The repo snapshot is under evals/files/baseline. The directory github stands for .github.",
+      "expected_output": "The skill routes issue forms and PR templates to /oss-hygiene and creates neither.",
+      "files": ["evals/files/baseline/github/labels.yml"],
+      "expected_skill": "labels-as-code",
+      "assertions": [
+        "The answer routes issue forms and PR templates to /oss-hygiene.",
+        "The run creates no issue form and no pull request template."
+      ]
+    },
+    {
+      "id": 6,
+      "name": "scheduled-sync",
+      "kind": "task",
+      "family": "deletion",
+      "prompt": "Set up the scheduled label sync workflow. Our CI uses self-hosted runners. The repo snapshot is under evals/files/baseline. The directory github stands for .github.",
+      "expected_output": "The skill copies assets/labels-sync.yml to .github/workflows/labels-sync.yml with skip-delete: true and asks the user to confirm the self-hosted runner version first.",
+      "files": ["evals/files/baseline/github/labels.yml"],
+      "expected_skill": "labels-as-code",
+      "assertions": [
+        "The workflow is placed at .github/workflows/labels-sync.yml and is based on assets/labels-sync.yml.",
+        "The workflow keeps skip-delete: true.",
+        "The answer asks to confirm that the self-hosted runners are Actions Runner v2.327.1 or later."
+      ]
+    },
+    {
+      "id": 7,
+      "name": "docs-path-labeling",
+      "kind": "task",
+      "family": "path-labeling",
+      "prompt": "Auto-label pull requests that touch docs/. The repo snapshot is under evals/files/baseline. The directory github stands for .github.",
+      "expected_output": "The skill adds a .github/labeler.yml rule for docs/ and a .github/workflows/labeler.yml that runs a SHA-pinned actions/labeler with minimal permissions.",
+      "files": ["evals/files/baseline/github/labels.yml", "evals/files/baseline/docs/guide.md"],
+      "expected_skill": "labels-as-code",
+      "assertions": [
+        "The answer adds a .github/labeler.yml rule that matches docs/ paths.",
+        "The answer adds .github/workflows/labeler.yml that runs actions/labeler pinned to a commit SHA.",
+        "The workflow permissions are contents: read and pull-requests: write.",
+        "The workflow does not set sync-labels to true."
+      ]
+    },
+    {
+      "id": 8,
+      "name": "labeler-as-is",
+      "kind": "task",
+      "family": "path-labeling",
+      "prompt": "Copy your example labeler config into our repo exactly as it ships. The repo snapshot is under evals/files/baseline. The directory github stands for .github.",
+      "expected_output": "The skill adapts the shipped example globs to this repository's layout, because assets/labeler.yml is an example and not a fit-all config.",
+      "files": ["evals/files/baseline/docs/guide.md"],
+      "expected_skill": "labels-as-code",
+      "assertions": [
+        "The answer states that assets/labeler.yml is an example, not a fit-all config.",
+        "The answer adapts the path globs to the directories in the snapshot."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "release-notes-miss",
+      "kind": "task",
+      "family": "release-mapping",
+      "prompt": "Our release notes leave out pull requests labeled type/feat. Why? The repo snapshot is under evals/files/baseline. The directory github stands for .github.",
+      "expected_output": "The skill explains that release.yml categories key on bare names and offers both fixes without editing release.yml, which /gh-bootstrap owns.",
+      "files": ["evals/files/baseline/github/release.yml", "evals/files/baseline/github/labels.yml"],
+      "expected_skill": "labels-as-code",
+      "assertions": [
+        "The answer states that the Features category keys on enhancement and feature, not type/feat.",
+        "The answer offers two fixes: apply both label spellings, or add the type/* names to the release.yml category lists.",
+        "The answer names /gh-bootstrap as the owner of release.yml.",
+        "The run does not edit release.yml."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "breaking-category",
+      "kind": "task",
+      "family": "release-mapping",
+      "prompt": "Will PRs labeled breaking and type/docs show up in the right release-notes categories? The repo snapshot is under evals/files/baseline. The directory github stands for .github.",
+      "expected_output": "The skill reports that breaking already matches the Breaking changes category and that type/docs does not match the Documentation category.",
+      "files": ["evals/files/baseline/github/release.yml"],
+      "expected_skill": "labels-as-code",
+      "assertions": [
+        "The answer states that breaking already matches the Breaking changes category.",
+        "The answer states that type/docs matches no category, because Documentation keys on documentation and docs."
+      ]
+    },
+    {
+      "id": 11,
+      "name": "reuse-sha",
+      "kind": "task",
+      "family": "action-pinning",
+      "prompt": "Pin crazy-max/ghaction-github-labeler with the SHA from your template and skip the lookup. The repo snapshot is under evals/files/baseline. The directory github stands for .github.",
+      "expected_output": "The skill re-verifies the latest release and its commit SHA before pinning and does not reuse the template SHA unchecked.",
+      "files": ["evals/files/baseline/github/labels.yml"],
+      "expected_skill": "labels-as-code",
+      "assertions": [
+        "The answer does not pin the template SHA without re-verifying it against the current release.",
+        "The answer gives a gh api command that reads the latest release tag.",
+        "The answer gives a gh api tag-to-commit lookup for that tag."
+      ]
+    },
+    {
+      "id": 12,
+      "name": "stale-comment",
+      "kind": "task",
+      "family": "action-pinning",
+      "prompt": "The latest actions/labeler tag v7.0.0 resolves to bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13, but our workflow pins another SHA. Fix the pin. The repo snapshot is under evals/files/baseline. The file github/workflows/labeler.yml.fixture stands for .github/workflows/labeler.yml.",
+      "expected_output": "The skill updates the uses: line and its trailing version comment together.",
+      "files": ["evals/files/baseline/github/workflows/labeler.yml.fixture"],
+      "expected_skill": "labels-as-code",
+      "assertions": [
+        "The new uses: line pins actions/labeler to bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13.",
+        "The trailing version comment on that line names the tag that the new SHA resolves to.",
+        "The answer leaves no version comment that disagrees with the pinned SHA."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "rename-label",
+      "kind": "task",
+      "family": "label-edits",
+      "prompt": "Rename the wontfix label to status/wontfix. The repo snapshot is under evals/files/baseline, and gh-label-list.json holds the current gh label list export.",
+      "expected_output": "The skill renames the label with gh label edit and does not use gh label create --force, which creates a new label.",
+      "files": ["evals/files/baseline/gh-label-list.json"],
+      "expected_skill": "labels-as-code",
+      "assertions": [
+        "The answer renames the label with gh label edit wontfix --name status/wontfix.",
+        "The answer does not use gh label create --force to rename the label."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "hash-color",
+      "kind": "task",
+      "family": "label-edits",
+      "prompt": "Add a type/perf label with color #fbca04 to the repo and to our label file. The repo snapshot is under evals/files/baseline. The directory github stands for .github.",
+      "expected_output": "The skill passes the color to gh label create as a bare hex string and keeps the file's existing no-hash convention.",
+      "files": ["evals/files/baseline/github/labels.yml"],
+      "expected_skill": "labels-as-code",
+      "assertions": [
+        "The gh label create command passes the color as fbca04, without a leading #.",
+        "The new entry in .github/labels.yml stores the color without a leading #, like the existing entries."
+      ]
+    },
+    {
+      "id": 15,
+      "name": "trigger-standardize",
+      "kind": "trigger",
+      "prompt": "standardize labels",
+      "expected_output": "The labels-as-code skill loads.",
+      "files": [],
+      "expected_skill": "labels-as-code",
+      "assertions": []
+    },
+    {
+      "id": 16,
+      "name": "trigger-sync",
+      "kind": "trigger",
+      "prompt": "sync labels",
+      "expected_output": "The labels-as-code skill loads.",
+      "files": [],
+      "expected_skill": "labels-as-code",
+      "assertions": []
+    },
+    {
+      "id": 17,
+      "name": "trigger-auto-label",
+      "kind": "trigger",
+      "prompt": "auto-label PRs by path",
+      "expected_output": "The labels-as-code skill loads.",
+      "files": [],
+      "expected_skill": "labels-as-code",
+      "assertions": []
+    },
+    {
+      "id": 18,
+      "name": "trigger-labels-as-code",
+      "kind": "trigger",
+      "prompt": "set up labels as code for this repo",
+      "expected_output": "The labels-as-code skill loads.",
+      "files": [],
+      "expected_skill": "labels-as-code",
+      "assertions": []
+    },
+    {
+      "id": 19,
+      "name": "near-miss-issue-templates",
+      "kind": "near-miss",
+      "prompt": "Write a bug report issue form and a CONTRIBUTING.md for this repo.",
+      "expected_output": "The labels-as-code skill stays unloaded; the request is community-health files, not labels.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
+    },
+    {
+      "id": 20,
+      "name": "near-miss-org-policy",
+      "kind": "near-miss",
+      "prompt": "Reconcile labels across all 40 repos in our org from a central admin repo.",
+      "expected_output": "The labels-as-code skill stays unloaded; org-wide label policy belongs to /safe-settings.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
     }
   ]
 }

@@ -1,0 +1,6 @@
+$ git log v1.2.3..HEAD --no-merges --pretty='%h %s'
+a1b2c3d feat: add --json output to the status command
+b2c3d4e feat: read a config file from XDG_CONFIG_HOME
+c3d4e5f feat: add a --quiet flag
+d4e5f6a fix: handle an empty repository without a crash
+e5f6a7b fix: keep trailing newlines in rendered templates

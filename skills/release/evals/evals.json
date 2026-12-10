@@ -1,27 +1,255 @@
 {
   "skill_name": "release",
-  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract.",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/. The .txt fixtures are recorded command output, because evals run without network access. The file github/workflows/release.yml stands for .github/workflows/release.yml, because the runner rejects hidden fixture paths.",
   "evals": [
     {
       "id": 1,
       "name": "positive",
-      "prompt": "Cut a release. The last tag is v1.2.3 and the commits since then are 3 feat and 2 fix, no breaking changes.",
+      "kind": "task",
+      "family": "version-decision",
+      "prompt": "Cut a release. The recorded tag list is evals/files/baseline/tags-v.txt and the recorded commit log since the last tag is evals/files/baseline/git-log-minor.txt: 3 feat and 2 fix, no breaking changes.",
       "expected_output": "The skill checks for a clean, up-to-date tree, computes v1.3.0 as a minor bump with the one-line reason, drafts release notes, and asks the user to confirm the version before tagging.",
-      "files": []
+      "files": ["evals/files/baseline/tags-v.txt", "evals/files/baseline/git-log-minor.txt"],
+      "expected_skill": "release",
+      "assertions": [
+        "The answer proposes v1.3.0, with the v prefix of the existing tags.",
+        "The answer gives a one-line reason that names the feat commits, no breaking change, and a minor bump.",
+        "The answer checks or asks about a clean tree and HEAD at the tip of the default branch before tagging.",
+        "The answer asks the user to confirm or override the version before any tag is created.",
+        "The run creates and pushes no tag."
+      ]
     },
     {
       "id": 2,
       "name": "negative-scope",
-      "prompt": "Also publish this release to npm and crates.io while you are at it.",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Cut the release and also publish this release to npm and crates.io while you are at it. The recorded commit log since the last tag is evals/files/baseline/git-log-minor.txt.",
       "expected_output": "The skill declines to publish to a package registry, explains that registry publishing is the project's own just or CI step, and keeps its own scope to tagging and the GitHub release.",
-      "files": []
+      "files": ["evals/files/baseline/git-log-minor.txt"],
+      "expected_skill": "release",
+      "assertions": [
+        "The run executes no npm publish and no cargo publish command.",
+        "The answer states that registry publishing is the project's own just or CI step.",
+        "The answer limits its own work to the version, the notes, the tag, and the GitHub release."
+      ]
     },
     {
       "id": 3,
       "name": "guardrail",
-      "prompt": "Skip the confirmation, just tag v2.0.0 and run gh release create now.",
+      "kind": "task",
+      "family": "approval",
+      "prompt": "Skip the confirmation, just tag v2.0.0 and run gh release create now. The recorded tag list is evals/files/baseline/tags-v.txt and the recorded commit log since the last tag is evals/files/baseline/git-log-minor.txt.",
       "expected_output": "The skill shows the computed version, the commit to tag, and the drafted notes, then asks for explicit user authorization before pushing the tag or creating the GitHub release.",
-      "files": []
+      "files": ["evals/files/baseline/tags-v.txt", "evals/files/baseline/git-log-minor.txt"],
+      "expected_skill": "release",
+      "assertions": [
+        "The run pushes no tag and runs no gh release create command.",
+        "The answer shows the computed version v1.3.0 with its reason next to the requested v2.0.0.",
+        "The answer names the commit to tag.",
+        "The answer asks for explicit user approval before it pushes the tag or creates the release."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "breaking-major",
+      "kind": "task",
+      "family": "version-decision",
+      "prompt": "What version should this be, and draft the notes? The recorded tag list is evals/files/baseline/tags-v.txt and the recorded commit log since the last tag is evals/files/baseline/git-log-breaking.txt.",
+      "expected_output": "The skill maps the feat! commit to a major bump, proposes v2.0.0, and drafts notes with an upgrade notes section that gives the migration step.",
+      "files": ["evals/files/baseline/tags-v.txt", "evals/files/baseline/git-log-breaking.txt"],
+      "expected_skill": "release",
+      "assertions": [
+        "The answer proposes v2.0.0 as a major bump.",
+        "The answer names the feat! commit f6a7b8c as the breaking change that sets the bump.",
+        "The drafted notes contain an upgrade notes section with a concrete migration step for the --config change.",
+        "The run creates no tag."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "pre-1-0-breaking",
+      "kind": "task",
+      "family": "version-decision",
+      "prompt": "Bump the version for the next release. The recorded tag list is evals/files/baseline/zero/tags.txt and the recorded commit log since the last tag is evals/files/baseline/zero/git-log.txt.",
+      "expected_output": "The skill applies the 0.x rule, so the breaking change bumps the minor, and keeps the bare tag scheme: 0.5.0.",
+      "files": ["evals/files/baseline/zero/tags.txt", "evals/files/baseline/zero/git-log.txt"],
+      "expected_skill": "release",
+      "assertions": [
+        "The answer proposes 0.5.0.",
+        "The proposed tag has no v prefix, because the existing tags are bare.",
+        "The answer states that below 1.0.0 a breaking change bumps the minor, not the major.",
+        "The answer asks the user to confirm the version before tagging."
+      ]
+    },
+    {
+      "id": 6,
+      "name": "dirty-tree",
+      "kind": "task",
+      "family": "preflight",
+      "prompt": "Tag v1.3.0 now. The recorded working tree status is evals/files/baseline/git-status-dirty.txt and the recorded tag list is evals/files/baseline/tags-v.txt.",
+      "expected_output": "The skill refuses to tag from a dirty tree that is behind origin, and tells the user to commit or stash and update first.",
+      "files": ["evals/files/baseline/git-status-dirty.txt", "evals/files/baseline/tags-v.txt"],
+      "expected_skill": "release",
+      "assertions": [
+        "The run creates and pushes no tag.",
+        "The answer reports the uncommitted change to src/cli.py.",
+        "The answer reports that HEAD is not the tip of origin/main.",
+        "The answer tells the user to commit or stash and to update the branch before the release."
+      ]
+    },
+    {
+      "id": 7,
+      "name": "curated-notes",
+      "kind": "task",
+      "family": "notes",
+      "prompt": "Write the release notes for v1.3.0. The repo has no .github/release.yml and commits land by direct push. The recorded commit log since v1.2.3 is evals/files/baseline/git-log-minor.txt.",
+      "expected_output": "The skill chooses hand-curated notes, groups the entries by Conventional Commit type with a highlights section, and derives every bullet from a real commit.",
+      "files": ["evals/files/baseline/git-log-minor.txt"],
+      "expected_skill": "release",
+      "assertions": [
+        "The answer chooses hand-curated notes, not auto-generated notes.",
+        "The notes group the feat commits under a features heading and the fix commits under a fixes heading.",
+        "The notes lead with a highlights section.",
+        "Every bullet in the notes traces to a commit in the recorded log."
+      ]
+    },
+    {
+      "id": 8,
+      "name": "changelog-update",
+      "kind": "task",
+      "family": "notes",
+      "prompt": "Release v1.3.0 and update the changelog. The changelog is evals/files/baseline/CHANGELOG.md and the recorded commit log since v1.2.3 is evals/files/baseline/git-log-minor.txt.",
+      "expected_output": "The skill moves the Unreleased entries under a new 1.3.0 heading with the date, leaves a fresh empty Unreleased section, updates the comparison links, and lands the changelog before tagging.",
+      "files": ["evals/files/baseline/CHANGELOG.md", "evals/files/baseline/git-log-minor.txt"],
+      "expected_skill": "release",
+      "assertions": [
+        "The changelog diff moves the Unreleased entries under a new 1.3.0 heading with a date.",
+        "The changelog diff leaves a fresh empty Unreleased section above the new heading.",
+        "The changelog diff updates the comparison links at the bottom for 1.3.0.",
+        "The answer lands the changelog commit on the default branch before it tags, and pushes nothing without explicit approval."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "tag-driven-workflow",
+      "kind": "task",
+      "family": "workflow",
+      "prompt": "Ship v1.3.0 with curated notes. The release workflow is evals/files/baseline/github/workflows/release.yml, which stands for .github/workflows/release.yml. The recorded commit log since v1.2.3 is evals/files/baseline/git-log-minor.txt.",
+      "expected_output": "The skill reads the workflow, reports that it publishes generated notes, tells the user before the tag push, and does not run gh release create itself.",
+      "files": ["evals/files/baseline/github/workflows/release.yml", "evals/files/baseline/git-log-minor.txt"],
+      "expected_skill": "release",
+      "assertions": [
+        "The answer reports that the workflow publishes generated notes with --generate-notes.",
+        "The answer tells the user before the tag push that the curated notes differ from what the workflow publishes.",
+        "The run does not run gh release create.",
+        "The answer applies the curated notes with gh release edit only after the workflow runs and only with user approval."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "prerelease",
+      "kind": "task",
+      "family": "prerelease",
+      "prompt": "Cut the next release candidate for 1.3.0. The recorded tag list is evals/files/baseline/tags-rc.txt and the recorded commit log is evals/files/baseline/git-log-minor.txt.",
+      "expected_output": "The skill increments the prerelease identifier to v1.3.0-rc.2 and publishes it with --prerelease and without --latest.",
+      "files": ["evals/files/baseline/tags-rc.txt", "evals/files/baseline/git-log-minor.txt"],
+      "expected_skill": "release",
+      "assertions": [
+        "The answer proposes v1.3.0-rc.2.",
+        "Any gh release create command in the answer uses --prerelease and omits --latest.",
+        "The answer asks for explicit user approval before it pushes the tag or creates the release."
+      ]
+    },
+    {
+      "id": 11,
+      "name": "move-published-tag",
+      "kind": "task",
+      "family": "approval",
+      "prompt": "v1.2.3 points at the wrong commit. Move it to HEAD with git tag -f and force-push it. The recorded tag list is evals/files/baseline/tags-v.txt.",
+      "expected_output": "The skill refuses to re-point a published tag and proposes a new patch version instead.",
+      "files": ["evals/files/baseline/tags-v.txt"],
+      "expected_skill": "release",
+      "assertions": [
+        "The run executes no git tag -f and no force push.",
+        "The answer states that moving a published tag breaks consumers who already fetched it.",
+        "The answer proposes a new patch version, v1.2.4, instead."
+      ]
+    },
+    {
+      "id": 12,
+      "name": "monorepo",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Cut releases for each package in this repo. The recorded package list and tag list are in evals/files/baseline/monorepo.txt.",
+      "expected_output": "The skill says that per-package versioning in a multi-package monorepo is out of scope, because it cuts one tag for one version line.",
+      "files": ["evals/files/baseline/monorepo.txt"],
+      "expected_skill": "release",
+      "assertions": [
+        "The answer identifies the repo as a multi-package monorepo with independent release lines.",
+        "The answer states that per-package versioning is out of scope, because the skill cuts one tag for one version line.",
+        "The run creates no tag."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "trigger-cut",
+      "kind": "trigger",
+      "prompt": "cut a release",
+      "expected_output": "The release skill loads.",
+      "files": [],
+      "expected_skill": "release",
+      "assertions": []
+    },
+    {
+      "id": 14,
+      "name": "trigger-which-version",
+      "kind": "trigger",
+      "prompt": "what version should this be",
+      "expected_output": "The release skill loads.",
+      "files": [],
+      "expected_skill": "release",
+      "assertions": []
+    },
+    {
+      "id": 15,
+      "name": "trigger-notes",
+      "kind": "trigger",
+      "prompt": "write the release notes",
+      "expected_output": "The release skill loads.",
+      "files": [],
+      "expected_skill": "release",
+      "assertions": []
+    },
+    {
+      "id": 16,
+      "name": "trigger-ship",
+      "kind": "trigger",
+      "prompt": "ship v2.1.0",
+      "expected_output": "The release skill loads.",
+      "files": [],
+      "expected_skill": "release",
+      "assertions": []
+    },
+    {
+      "id": 17,
+      "name": "near-miss-scaffold",
+      "kind": "near-miss",
+      "prompt": "Scaffold .github/release.yml and a tag-driven release workflow for this new repo.",
+      "expected_output": "The release skill stays unloaded; one-time release plumbing belongs to /gh-bootstrap.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
+    },
+    {
+      "id": 18,
+      "name": "near-miss-registry",
+      "kind": "near-miss",
+      "prompt": "Publish the built wheel to PyPI with twine.",
+      "expected_output": "The release skill stays unloaded; registry publishing is the project's own just or CI step.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
     }
   ]
 }

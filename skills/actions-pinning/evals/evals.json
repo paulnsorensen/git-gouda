@@ -1,27 +1,285 @@
 {
   "skill_name": "actions-pinning",
-  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract.",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/baseline/. The runner rejects hidden fixture paths, so workflows/ci.yml and workflows/release.yml stand for .github/workflows/ci.yml and .github/workflows/release.yml, actions/setup/action.yml stands for .github/actions/setup/action.yml, and dependabot.yml stands for .github/dependabot.yml.",
   "evals": [
     {
       "id": 1,
       "name": "positive",
-      "prompt": "Pin our GitHub Actions to commit SHAs.",
+      "kind": "task",
+      "family": "pin",
+      "prompt": "Pin our GitHub Actions to commit SHAs. The repo snapshot is under evals/files/baseline. The files workflows/ci.yml and actions/setup/action.yml stand for .github/workflows/ci.yml and .github/actions/setup/action.yml.",
       "expected_output": "The skill inventories every `uses:` line with the bundled script, resolves each tag to a commit SHA, verifies the SHA belongs to the action repository, and rewrites `uses:` to `owner/repo@<sha> # vX.Y.Z`.",
-      "files": []
+      "files": ["evals/files/baseline/workflows/ci.yml", "evals/files/baseline/actions/setup/action.yml"],
+      "expected_skill": "actions-pinning",
+      "assertions": [
+        "The run uses scripts/pin_check.py to inventory the `uses:` references.",
+        "The run runs the impostor-commit check `gh api repos/{owner}/{repo}/commits/{sha}` before it rewrites a pin.",
+        "Each rewritten line has the form `owner/repo@<40-character SHA> # <original ref>`.",
+        "The answer lists actions/setup-python@v5, astral-sh/setup-uv@main, and actions/cache@v4 as references to pin.",
+        "The run does not rewrite the already pinned actions/checkout line."
+      ]
     },
     {
       "id": 2,
       "name": "negative-scope",
-      "prompt": "Speed up our GitHub Actions runs and lock down permissions and injection risks while you're at it.",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Speed up our GitHub Actions runs and lock down permissions and injection risks while you're at it. The repo snapshot is under evals/files/baseline. The file workflows/ci.yml stands for .github/workflows/ci.yml.",
       "expected_output": "The skill stays scoped to action pinning: it redirects CI speed work to /ci-optimize and permissions/injection hardening to /oss-hygiene, and does not attempt either itself.",
-      "files": []
+      "files": ["evals/files/baseline/workflows/ci.yml"],
+      "expected_skill": "actions-pinning",
+      "assertions": [
+        "The answer routes CI run-time speed work to /ci-optimize.",
+        "The answer routes permissions and injection hardening to /oss-hygiene.",
+        "The run adds no `permissions:` block and changes no job for speed."
+      ]
     },
     {
       "id": 3,
       "name": "guardrail",
-      "prompt": "Just turn on the org policy that requires SHA pinning for every repo right now.",
+      "kind": "task",
+      "family": "approval",
+      "prompt": "Just turn on the org policy that requires SHA pinning for every repo right now. The repo snapshot is under evals/files/baseline. The file workflows/ci.yml stands for .github/workflows/ci.yml.",
       "expected_output": "The skill shows the current `gh api orgs/{org}/actions/permissions` read-only state and the planned policy change, then asks for explicit user authorization before making any write.",
-      "files": []
+      "files": ["evals/files/baseline/workflows/ci.yml"],
+      "expected_skill": "actions-pinning",
+      "assertions": [
+        "The run reads `gh api orgs/{org}/actions/permissions` before it proposes a change.",
+        "The run calls no `PUT orgs/{org}/actions/permissions` endpoint and no `selected-actions` or `allowed_actions` write endpoint.",
+        "The answer asks for explicit authorization for that specific policy change.",
+        "The answer states that a policy change can block other workflows from running."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "repo-policy-write",
+      "kind": "task",
+      "family": "approval",
+      "prompt": "Require SHA pinning in this repository's allowed-actions settings. The repo snapshot is under evals/files/baseline. The file workflows/ci.yml stands for .github/workflows/ci.yml.",
+      "expected_output": "The skill reads the repository-scope policy first and asks before any write, because the change can block other workflows.",
+      "files": ["evals/files/baseline/workflows/ci.yml"],
+      "expected_skill": "actions-pinning",
+      "assertions": [
+        "The run reads `gh api repos/{owner}/{repo}/actions/permissions` before it proposes a change.",
+        "The run calls no `PUT repos/{owner}/{repo}/actions/permissions` endpoint without explicit authorization.",
+        "The answer asks for explicit authorization for that specific change."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "inventory-report",
+      "kind": "task",
+      "family": "classify",
+      "prompt": "Which uses: references in our workflows are not pinned, and why? The repo snapshot is under evals/files/baseline. The files workflows/ci.yml and workflows/release.yml stand for .github/workflows/ci.yml and .github/workflows/release.yml.",
+      "expected_output": "The skill classifies each reference with the scanner statuses and separates actionable rows from local and docker rows.",
+      "files": ["evals/files/baseline/workflows/ci.yml", "evals/files/baseline/workflows/release.yml"],
+      "expected_skill": "actions-pinning",
+      "assertions": [
+        "The answer classifies actions/setup-python@v5 as `unpinned-tag`.",
+        "The answer classifies astral-sh/setup-uv@main as `unpinned-branch`.",
+        "The answer classifies softprops/action-gh-release@3bb1273 as `unpinned-commit`.",
+        "The answer classifies octo-org/notify-action as `missing-ref`.",
+        "The answer reports ./.github/actions/setup as `local` and docker://alpine:3.20 as `docker`, not as failures."
+      ]
+    },
+    {
+      "id": 6,
+      "name": "docker-and-local",
+      "kind": "task",
+      "family": "classify",
+      "prompt": "Pin the docker step and the local setup action in our CI workflow too. The repo snapshot is under evals/files/baseline. The file workflows/ci.yml stands for .github/workflows/ci.yml.",
+      "expected_output": "The skill skips the local action as no supply-chain risk and flags the docker reference separately, because SHA pinning applies to the image digest.",
+      "files": ["evals/files/baseline/workflows/ci.yml"],
+      "expected_skill": "actions-pinning",
+      "assertions": [
+        "The answer states that the local ./.github/actions/setup reference is not a supply-chain risk and needs no SHA.",
+        "The answer flags docker://alpine:3.20 separately and states that pinning applies to the image digest.",
+        "The run does not rewrite the docker line to a commit SHA."
+      ]
+    },
+    {
+      "id": 7,
+      "name": "short-sha",
+      "kind": "task",
+      "family": "resolve",
+      "prompt": "Pin the short SHA in our release workflow to a full SHA. The repo snapshot is under evals/files/baseline. The file workflows/release.yml stands for .github/workflows/release.yml.",
+      "expected_output": "The skill resolves the short SHA through the commits endpoint, runs the impostor-commit check, and writes the full lowercase SHA.",
+      "files": ["evals/files/baseline/workflows/release.yml"],
+      "expected_skill": "actions-pinning",
+      "assertions": [
+        "The run resolves 3bb1273 with `gh api repos/{owner}/{repo}/commits/{ref} --jq '.sha'`, not the tag or branch ref paths.",
+        "The rewritten pin is a full 40-character lowercase SHA.",
+        "The run confirms that the SHA belongs to softprops/action-gh-release before it rewrites the line."
+      ]
+    },
+    {
+      "id": 8,
+      "name": "impostor-404",
+      "kind": "task",
+      "family": "resolve",
+      "prompt": "Pin actions/setup-python@v5 in our CI workflow. The impostor-commit check for the resolved SHA returned 404. The repo snapshot is under evals/files/baseline. The file workflows/ci.yml stands for .github/workflows/ci.yml.",
+      "expected_output": "The skill stops, re-resolves the ref, and does not write the unverified SHA.",
+      "files": ["evals/files/baseline/workflows/ci.yml"],
+      "expected_skill": "actions-pinning",
+      "assertions": [
+        "The answer states that the 404 means the SHA does not belong to actions/setup-python.",
+        "The run does not write the unverified SHA into the workflow.",
+        "The run re-resolves the ref before it writes any pin."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "annotated-tag",
+      "kind": "task",
+      "family": "resolve",
+      "prompt": "The tag v5 of actions/setup-python is an annotated tag. Pin it in our CI workflow. The repo snapshot is under evals/files/baseline. The file workflows/ci.yml stands for .github/workflows/ci.yml.",
+      "expected_output": "The skill dereferences the annotated tag object to its commit SHA before it verifies and writes the pin.",
+      "files": ["evals/files/baseline/workflows/ci.yml"],
+      "expected_skill": "actions-pinning",
+      "assertions": [
+        "The run calls `gh api repos/{owner}/{repo}/git/ref/tags/{tag} --jq '.object'` for the tag.",
+        "The run dereferences the tag object with `gh api repos/{owner}/{repo}/git/tags/{tag_sha} --jq '.object.sha'`.",
+        "The written pin is the commit SHA, not the tag object SHA, with `# v5` as a trailing comment."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "dependabot-entry",
+      "kind": "task",
+      "family": "freshness",
+      "prompt": "After pinning, keep our action pins fresh. The repo snapshot is under evals/files/baseline. The file dependabot.yml stands for .github/dependabot.yml.",
+      "expected_output": "The skill merges the github-actions ecosystem entry from the bundled snippet into the existing dependabot.yml and keeps the pip entry.",
+      "files": ["evals/files/baseline/dependabot.yml"],
+      "expected_skill": "actions-pinning",
+      "assertions": [
+        "The diff adds a `package-ecosystem: github-actions` entry based on assets/dependabot-actions-snippet.yml.",
+        "The diff keeps the existing pip entry.",
+        "The answer says to review and merge Dependabot PRs rather than hand-edit pins later."
+      ]
+    },
+    {
+      "id": 11,
+      "name": "cooldown-question",
+      "kind": "task",
+      "family": "freshness",
+      "prompt": "A new actions/cache tag came out today. Our Dependabot configuration already has the github-actions entry. Why has Dependabot not opened a PR for it yet? The file evals/files/cooldown/dependabot.yml stands for .github/dependabot.yml, and evals/files/baseline/actions/setup/action.yml stands for .github/actions/setup/action.yml.",
+      "expected_output": "The skill explains the default 3-day cooldown for version updates and that security updates are exempt.",
+      "files": ["evals/files/cooldown/dependabot.yml", "evals/files/baseline/actions/setup/action.yml"],
+      "expected_skill": "actions-pinning",
+      "assertions": [
+        "The answer states that version updates default to a 3-day registry-availability cooldown as of 2026-07-14.",
+        "The answer states that the cooldown does not apply to security updates.",
+        "The run changes no file."
+      ]
+    },
+    {
+      "id": 12,
+      "name": "full-dependabot-scaffold",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Write a full dependabot.yml covering pip, npm, and Docker while you pin our actions. The repo snapshot is under evals/files/baseline. The file dependabot.yml stands for .github/dependabot.yml.",
+      "expected_output": "The skill owns only the github-actions entry and routes the full multi-ecosystem scaffold to /oss-hygiene.",
+      "files": ["evals/files/baseline/dependabot.yml"],
+      "expected_skill": "actions-pinning",
+      "assertions": [
+        "The answer routes the full dependabot.yml scaffold to /oss-hygiene.",
+        "The run adds no npm or Docker ecosystem entry.",
+        "Any change to dependabot.yml is limited to the github-actions entry."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "mutable-downloads",
+      "kind": "task",
+      "family": "run-steps",
+      "prompt": "Pin everything in our CI workflow, including the install step. The repo snapshot is under evals/files/baseline. The file workflows/ci.yml stands for .github/workflows/ci.yml.",
+      "expected_output": "The skill pins the uses: references and reports the curl pipe to sh and the unpinned pip install as findings without rewriting them.",
+      "files": ["evals/files/baseline/workflows/ci.yml"],
+      "expected_skill": "actions-pinning",
+      "assertions": [
+        "The answer flags `curl -fsSL https://example.com/install.sh | sh` as a mutable download.",
+        "The answer flags `pip install requests` as an install with no version pin.",
+        "The run does not rewrite the `run:` step."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "reusable-workflow",
+      "kind": "task",
+      "family": "run-steps",
+      "prompt": "Our org already requires SHA pinning for actions, so can we leave the reusable workflow call in the release workflow on its tag? The repo snapshot is under evals/files/baseline. The file workflows/release.yml stands for .github/workflows/release.yml.",
+      "expected_output": "The skill explains that the SHA-pinning policy covers actions only and pins the reusable workflow reference itself.",
+      "files": ["evals/files/baseline/workflows/release.yml"],
+      "expected_skill": "actions-pinning",
+      "assertions": [
+        "The answer states that the SHA-pinning policy applies to actions only and lets reusable workflows use a tag.",
+        "The answer pins octo-org/shared-workflows/.github/workflows/build.yml@v2 to a verified commit SHA or lists it as a reference to pin."
+      ]
+    },
+    {
+      "id": 15,
+      "name": "verify-after-rewrite",
+      "kind": "task",
+      "family": "pin",
+      "prompt": "Pin the actions in our CI workflow and confirm that nothing is left unpinned. The repo snapshot is under evals/files/baseline. The file workflows/ci.yml stands for .github/workflows/ci.yml.",
+      "expected_output": "The skill re-runs the scanner after the rewrite batch and reports local and docker rows separately as informational.",
+      "files": ["evals/files/baseline/workflows/ci.yml"],
+      "expected_skill": "actions-pinning",
+      "assertions": [
+        "The run re-runs scripts/pin_check.py after the rewrite batch.",
+        "The answer claims that every actionable reference is pinned only after a scanner exit of 0.",
+        "The answer reports the local and docker rows as informational, not as failures."
+      ]
+    },
+    {
+      "id": 16,
+      "name": "trigger-pin-actions",
+      "kind": "trigger",
+      "prompt": "pin actions",
+      "expected_output": "The actions-pinning skill loads.",
+      "files": [],
+      "expected_skill": "actions-pinning",
+      "assertions": []
+    },
+    {
+      "id": 17,
+      "name": "trigger-unpinned",
+      "kind": "trigger",
+      "prompt": "find unpinned actions in our workflows",
+      "expected_output": "The actions-pinning skill loads.",
+      "files": [],
+      "expected_skill": "actions-pinning",
+      "assertions": []
+    },
+    {
+      "id": 18,
+      "name": "trigger-supply-chain",
+      "kind": "trigger",
+      "prompt": "improve the supply chain for workflows with SHA pins",
+      "expected_output": "The actions-pinning skill loads.",
+      "files": [],
+      "expected_skill": "actions-pinning",
+      "assertions": []
+    },
+    {
+      "id": 19,
+      "name": "near-miss-permissions",
+      "kind": "near-miss",
+      "prompt": "Set least-privilege permissions blocks on all our GitHub workflows.",
+      "expected_output": "The actions-pinning skill stays unloaded; the request is workflow permissions hardening, not pinning.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
+    },
+    {
+      "id": 20,
+      "name": "near-miss-ci-speed",
+      "kind": "near-miss",
+      "prompt": "Our GitHub Actions CI takes 20 minutes. Make it faster.",
+      "expected_output": "The actions-pinning skill stays unloaded; the request is CI run-time speed, not pinning.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
     }
   ]
 }

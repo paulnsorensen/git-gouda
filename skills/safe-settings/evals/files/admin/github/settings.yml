@@ -1,0 +1,39 @@
+repository:
+  has_issues: true
+  allow_squash_merge: true
+  allow_merge_commit: false
+  allow_rebase_merge: false
+  delete_branch_on_merge: true
+
+labels:
+  include:
+    - name: bug
+      color: "d73a4a"
+      description: Something isn't working
+    - name: enhancement
+      color: "a2eeef"
+      description: New feature or request
+
+validator:
+  pattern: "^[a-z0-9][a-z0-9-]*$"
+
+rulesets:
+  - name: main-protection
+    target: branch
+    enforcement: disabled
+    bypass_actors: []
+    conditions:
+      ref_name:
+        include: ["~DEFAULT_BRANCH"]
+        exclude: []
+      repository_name:
+        include: ["example-repo"]
+        exclude: []
+        protected: false
+    rules:
+      - type: deletion
+      - type: required_status_checks
+        parameters:
+          strict_required_status_checks_policy: false
+          required_status_checks:
+            - context: ci

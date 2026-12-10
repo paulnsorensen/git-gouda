@@ -22,9 +22,9 @@ explicit authorization for that batch.
 
 - Local git worktree management (`git worktree add`, `list`, `prune`) — out of scope.
 - One-time repository merge-default and branch-protection setup — use `/gh-bootstrap`.
-  This skill only reads `delete_branch_on_merge` and existing rulesets; it proposes
-  turning the setting on but the write happens through `gh api -X PATCH`, the same
-  endpoint `/gh-bootstrap` uses in its step 2.
+  This skill only reads `delete_branch_on_merge` and existing rulesets. It proposes
+  turning the setting on. The write happens through `gh api -X PATCH`. That is the same
+  endpoint that `/gh-bootstrap` uses in its step 2.
 
 ## Protocol
 
@@ -62,8 +62,8 @@ reports:
   {branch}`), when `--github` is passed.
 
 The output is a table sorted by age (oldest first) with a `recommendation` column of
-`keep`, `archive`, or `delete`. See `references/policy.md` for the exact classification
-rule.
+`keep`, `archive`, or `delete`. Read `references/policy.md` when you need the exact
+classification rule or must explain a recommendation.
 
 ### 3. Local hygiene
 
@@ -86,9 +86,9 @@ git push origin --delete <branch>
 ```
 
 Always exclude the default branch, any protected branch, and any branch with an open pull
-request from deletion — the script enforces this by classifying those branches `keep`
-regardless of age. Require explicit user authorization before running any printed command,
-and confirm the authorized batch matches the printed list exactly.
+request from deletion. The script enforces this rule: it classifies those branches `keep`
+regardless of age. Require explicit user authorization before running any printed command.
+Confirm that the authorized batch matches the printed list exactly.
 
 ### 5. Optional scheduled report workflow
 

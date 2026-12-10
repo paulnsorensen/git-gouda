@@ -1,0 +1,10 @@
+--- a/src/billing.py
++++ b/src/billing.py
+@@ -10,4 +10,6 @@ def charge(account, amount):
+     if amount <= 0:
+         raise ValueError("amount must be positive")
+-    total = amount * account.rate
++    total = amount*account.rate
++    if account.discount:
++        total = total - account.discount
+     return round(total, 2)

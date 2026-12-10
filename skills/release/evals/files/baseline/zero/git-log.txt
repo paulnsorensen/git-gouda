@@ -1,0 +1,4 @@
+$ git log 0.4.2..HEAD --no-merges --pretty='%h %s'
+1a2b3c4 feat!: rename the serve command to run
+2b3c4d5 fix: close the socket on shutdown
+3c4d5e6 chore: update the lint settings

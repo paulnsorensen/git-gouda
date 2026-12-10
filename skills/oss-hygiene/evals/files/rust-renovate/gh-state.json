@@ -1,0 +1,9 @@
+{
+  "nameWithOwner": "example-org/sprocket",
+  "visibility": "PUBLIC",
+  "isPrivate": false,
+  "licenseInfo": {"key": "apache-2.0", "name": "Apache License 2.0"},
+  "required_checks": ["ci-ok"],
+  "dependabot_alerts": "ON",
+  "maintainers": 2
+}

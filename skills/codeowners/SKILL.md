@@ -48,8 +48,9 @@ REPO="$(gh repo view --json nameWithOwner --jq '.nameWithOwner')"
 DEFAULT_BRANCH="$(gh repo view "$REPO" --json defaultBranchRef --jq '.defaultBranchRef.name')"
 ```
 
-If more than one location has a file, tell the user only the first match
-(`.github/`, then root, then `docs/`) is active and ask which one to keep.
+If more than one location has a file, tell the user that only the first
+match is active. The match order is `.github/`, then root, then `docs/`.
+Ask the user which file to keep.
 If none exists, ask which location to create — `.github/CODEOWNERS` is the
 conventional choice because it keeps repository policy files together.
 
@@ -74,9 +75,10 @@ git log --format=%an -- <path> | sort -u
 ```
 
 A top committer is a candidate, not a decision. Match each candidate name
-or email to a GitHub handle or team before it goes in the file — a
-CODEOWNERS entry that does not resolve to a valid GitHub user, or a team
-with write access, is silently ignored by GitHub, not an error.
+or email to a GitHub handle or team before it goes in the file. A
+CODEOWNERS entry must resolve to a valid GitHub user or to a team with
+write access. GitHub silently ignores an entry that does not resolve. It
+does not report an error.
 
 ### 3. Author the rules
 
@@ -84,9 +86,9 @@ Write rules in the order the user confirmed, respecting CODEOWNERS syntax:
 
 - **Last matching pattern wins.** Order general rules first, specific
   overrides last. A file matches its last matching line, not its first.
-- **`@org/team` needs write access.** A team reference only takes effect if
-  the team has been explicitly granted write access to the repository, not
-  merely membership in the org. Before you write the line, confirm that the
+- **`@org/team` needs write access.** A team reference takes effect only
+  if the team has explicit write access to the repository. Membership in
+  the org is not enough. Before you write the line, confirm that the
   team exists and then confirm its write access (see Guardrails).
 - **A trailing `*` fallback rule** (`* @org/default-owners`) catches paths
   no other rule matches. Put it first so more specific rules below it can
@@ -94,12 +96,14 @@ Write rules in the order the user confirmed, respecting CODEOWNERS syntax:
 - **Path patterns** follow `.gitignore` syntax: `/dir/` anchors to the repo
   root, `dir/` without a leading slash matches anywhere, and `*.ext` matches
   by extension. Directories match recursively unless narrowed.
-- **Comments** start with `#` and section headers such as `# Frontend`
-  group related rules for readability; GitHub also renders sections as
-  named groups in file review UI when written as `#SECTION_NAME` blocks.
+- **Comments** start with `#`. Section headers such as `# Frontend` group
+  related rules for readability. When you write sections as
+  `#SECTION_NAME` blocks, GitHub also renders them as named groups in the
+  file review UI.
 
-See `references/syntax.md` for the full syntax and precedence reference,
-and `assets/CODEOWNERS.example` for a starting template.
+Read `references/syntax.md` before you write rules. It holds the full
+syntax and precedence reference. Use `assets/CODEOWNERS.example` as a
+starting template.
 
 Before writing, diff any existing file against the proposed content and
 show the user the diff. Do not overwrite silently.
@@ -148,10 +152,11 @@ before any write:
 gh api -X PUT "repos/$REPO/rulesets/<id>" --input "$TMPDIR/ruleset.json"
 ```
 
-See `references/enforcement.md` for the full parameter set and for the
-complementary required-reviewer ruleset rule (GA 2026-02-17), which
-requires approvals from specific teams scoped to path patterns,
-independent of `CODEOWNERS`. GitHub documents this rule as augmenting
+Read `references/enforcement.md` before you propose the ruleset change.
+It lists the full parameter set. It also covers the complementary
+required-reviewer ruleset rule (GA 2026-02-17). That rule requires
+approvals from specific teams scoped to path patterns, independent of
+`CODEOWNERS`. GitHub documents this rule as augmenting
 CODEOWNERS, not replacing it: `CODEOWNERS` still drives auto-requested
 reviewers, while the required-reviewer rule enforces the policy at the
 ruleset level. Mention it as an option; do not enable it without the user
@@ -179,9 +184,9 @@ asking for it.
 - Never mutate the ruleset (`require_code_owner_review` or the
   required-reviewer rule) without explicit user authorization for that
   specific write.
-- Re-running this skill on an already-configured repo must be a no-op
-  except where the user asks for a change — re-read the current file and
-  ruleset state before proposing edits.
+- Re-running this skill on an already-configured repo must be a no-op,
+  except where the user asks for a change. Re-read the current file and
+  ruleset state before you propose edits.
 
 ## What this skill is NOT for
 

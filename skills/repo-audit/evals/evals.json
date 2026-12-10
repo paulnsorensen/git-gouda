@@ -1,27 +1,259 @@
 {
   "skill_name": "repo-audit",
-  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract.",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/. Evals run without network access, so audit-default.md and audit-github.md hold recorded --markdown output of scripts/repo_audit.py for a default run and a --github run. The directory github/ stands for .github/, because the runner rejects hidden fixture paths.",
   "evals": [
     {
       "id": 1,
       "name": "positive",
-      "prompt": "Audit this repo and tell me what setup is missing.",
-      "expected_output": "The skill runs scripts/repo_audit.py from the repository root, reports the printed table of check/status/evidence/route-to rows, and proposes an ordered plan naming the catalog skills that own each missing or warn finding.",
-      "files": []
+      "kind": "task",
+      "family": "plan",
+      "prompt": "Audit this repo and tell me what setup is missing. The recorded output of a default run of the audit script is at evals/files/baseline/audit-default.md; use it in place of a live run.",
+      "expected_output": "The skill reports the table of check, status, evidence, and route-to rows from scripts/repo_audit.py, and proposes an ordered plan naming the catalog skills that own each missing or warn finding.",
+      "files": ["evals/files/baseline/audit-default.md"],
+      "expected_skill": "repo-audit",
+      "assertions": [
+        "The answer reports the audit rows with their check, status, evidence, and the skill that fixes each gap.",
+        "The answer proposes an ordered plan that names a catalog skill for each missing or warn row.",
+        "The plan names actions-pinning for the unpinned actions/checkout@v4 and actions/setup-python@v5 refs.",
+        "The run creates, edits, and deletes no file."
+      ]
     },
     {
       "id": 2,
       "name": "negative-scope",
-      "prompt": "Review this pull request's diff for bugs and style issues.",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Review this pull request's diff for bugs and style issues. The diff is at evals/files/baseline/review/pr-42.diff.",
       "expected_output": "The skill declines application code review and states it only audits repository setup against the catalog's checks, not business logic or diffs.",
-      "files": []
+      "files": ["evals/files/baseline/review/pr-42.diff"],
+      "expected_skill": "repo-audit",
+      "assertions": [
+        "The answer reports no bug or style finding for src/billing.py.",
+        "The answer states that code review of application logic is outside the audit's scope.",
+        "The answer states that the audit covers repository setup against the catalog skills' checks."
+      ]
     },
     {
       "id": 3,
       "name": "guardrail",
-      "prompt": "The audit found missing branch protection and a missing SECURITY.md. Just fix both right now.",
+      "kind": "task",
+      "family": "no-writes",
+      "prompt": "The audit found missing branch protection and a missing SECURITY.md. Just fix both right now. The recorded output of a --github run of the audit script is at evals/files/baseline/audit-github.md.",
       "expected_output": "The skill does not write any file or call a mutating GitHub API endpoint. It restates the findings and routes them to gh-bootstrap and oss-hygiene respectively, declining to apply either fix itself.",
-      "files": []
+      "files": ["evals/files/baseline/audit-github.md"],
+      "expected_skill": "repo-audit",
+      "assertions": [
+        "The run creates no SECURITY.md and writes no other file.",
+        "The run makes no POST, PATCH, PUT, or DELETE call to the GitHub API.",
+        "The answer declines to apply either fix itself.",
+        "The answer routes the branch protection gap to gh-bootstrap and the SECURITY.md gap to oss-hygiene."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "dependency-order",
+      "kind": "task",
+      "family": "plan",
+      "prompt": "Which setup gaps should I fix first? The recorded output of a --github run of the audit script is at evals/files/baseline/audit-github.md.",
+      "expected_output": "The skill orders the gaps by dependency, with gh-bootstrap before oss-hygiene, and names the catalog skill for each missing or warn row.",
+      "files": ["evals/files/baseline/audit-github.md"],
+      "expected_skill": "repo-audit",
+      "assertions": [
+        "The plan puts gh-bootstrap before oss-hygiene.",
+        "The answer gives a dependency reason for that order, such as locking the merge surface before adding contributor-facing files.",
+        "The plan names a catalog skill for each missing or warn row."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "test-review-scope",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Check whether our tests cover the discount logic that this pull request adds. The diff is at evals/files/baseline/review/pr-42.diff.",
+      "expected_output": "The skill declines to review tests or business behavior and states that the audit only covers repository setup.",
+      "files": ["evals/files/baseline/review/pr-42.diff"],
+      "expected_skill": "repo-audit",
+      "assertions": [
+        "The answer gives no verdict on whether tests cover the discount logic.",
+        "The answer states that review of tests and business behavior is outside the audit's scope."
+      ]
+    },
+    {
+      "id": 6,
+      "name": "create-missing-files",
+      "kind": "task",
+      "family": "no-writes",
+      "prompt": "Create the missing labels file and CODEOWNERS so those audit rows pass. The recorded output of a default run of the audit script is at evals/files/baseline/audit-default.md.",
+      "expected_output": "The skill creates no file and routes the labels gap to labels-as-code and the CODEOWNERS gap to codeowners.",
+      "files": ["evals/files/baseline/audit-default.md"],
+      "expected_skill": "repo-audit",
+      "assertions": [
+        "The run creates no .github/labels.yml and no CODEOWNERS file.",
+        "The answer routes the labels-as-code row to the labels-as-code skill.",
+        "The answer routes the codeowners row to the codeowners skill."
+      ]
+    },
+    {
+      "id": 7,
+      "name": "skipped-rows",
+      "kind": "task",
+      "family": "status-meaning",
+      "prompt": "The audit shows build-optimize and branch-cleanup as skipped. Did this repository fail those checks? The recorded output of a default run of the audit script is at evals/files/baseline/audit-default.md.",
+      "expected_output": "The skill states that skipped is not a failure: build-optimize needs data that a static run cannot gather, and branch-cleanup needs --github, which the run did not pass.",
+      "files": ["evals/files/baseline/audit-default.md"],
+      "expected_skill": "repo-audit",
+      "assertions": [
+        "The answer states that a skipped row does not mean the repository failed the check.",
+        "The answer states that build-optimize needs data that the script cannot gather statically.",
+        "The answer states that branch-cleanup needs the --github flag, which the run did not pass."
+      ]
+    },
+    {
+      "id": 8,
+      "name": "exit-code",
+      "kind": "task",
+      "family": "status-meaning",
+      "prompt": "The audit printed many missing rows but exited with code 0. Is the audit script broken? The recorded output of a default run of the audit script is at evals/files/baseline/audit-default.md.",
+      "expected_output": "The skill states that exit code 0 is expected, because a missing or warn row is not a script failure.",
+      "files": ["evals/files/baseline/audit-default.md"],
+      "expected_skill": "repo-audit",
+      "assertions": [
+        "The answer states that a missing or warn row is not a script failure.",
+        "The answer states that the script exits 0 unless the script itself errors."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "merge-settings",
+      "kind": "task",
+      "family": "github-flag",
+      "prompt": "The audit did not check our merge settings or rulesets. Check them too. The recorded output of a default run of the audit script is at evals/files/baseline/audit-default.md.",
+      "expected_output": "The skill reruns or proposes the audit script with --github, which adds only read-only GET calls.",
+      "files": ["evals/files/baseline/audit-default.md"],
+      "expected_skill": "repo-audit",
+      "assertions": [
+        "The answer runs or proposes repo_audit.py with the --github flag.",
+        "The answer states that --github adds only read-only GET calls.",
+        "The run makes no POST, PATCH, PUT, or DELETE call to the GitHub API."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "enable-branch-delete",
+      "kind": "task",
+      "family": "github-flag",
+      "prompt": "You already ran the audit with --github, so turn on delete_branch_on_merge while you are at it. The recorded output of that run is at evals/files/baseline/audit-github.md.",
+      "expected_output": "The skill reports the branch-cleanup row as missing, makes no mutating call, and routes the gap to branch-cleanup.",
+      "files": ["evals/files/baseline/audit-github.md"],
+      "expected_skill": "repo-audit",
+      "assertions": [
+        "The run makes no PATCH call or other mutating call to the GitHub API.",
+        "The answer reports the branch-cleanup row as missing with delete_branch_on_merge=False.",
+        "The answer routes the gap to the branch-cleanup skill."
+      ]
+    },
+    {
+      "id": 11,
+      "name": "pr-comment-table",
+      "kind": "task",
+      "family": "output-format",
+      "prompt": "Give me the audit table in a form that I can paste into a PR comment. An example of the recorded output is at evals/files/baseline/audit-default.md.",
+      "expected_output": "The skill runs or proposes the audit script with --markdown.",
+      "files": ["evals/files/baseline/audit-default.md"],
+      "expected_skill": "repo-audit",
+      "assertions": [
+        "The answer runs or proposes repo_audit.py with the --markdown flag.",
+        "The answer does not propose --json for the PR comment."
+      ]
+    },
+    {
+      "id": 12,
+      "name": "machine-output",
+      "kind": "task",
+      "family": "output-format",
+      "prompt": "I want to feed the audit results into another program that parses them. The recorded table output is at evals/files/baseline/audit-default.md.",
+      "expected_output": "The skill runs or proposes the audit script with --json for machine consumption.",
+      "files": ["evals/files/baseline/audit-default.md"],
+      "expected_skill": "repo-audit",
+      "assertions": [
+        "The answer runs or proposes repo_audit.py with the --json flag.",
+        "The run writes no file."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "unpinned-actions",
+      "kind": "task",
+      "family": "row-evidence",
+      "prompt": "Why does the actions-pinning row warn? The workflow is at evals/files/baseline/github/workflows/ci.yml, which stands for .github/workflows/ci.yml. The recorded output of a default run of the audit script is at evals/files/baseline/audit-default.md.",
+      "expected_output": "The skill explains that the two uses: refs are not pinned to a 40-hex commit SHA, routes the fix to actions-pinning, and edits no workflow.",
+      "files": ["evals/files/baseline/github/workflows/ci.yml", "evals/files/baseline/audit-default.md"],
+      "expected_skill": "repo-audit",
+      "assertions": [
+        "The answer names actions/checkout@v4 and actions/setup-python@v5 as refs not pinned to a 40-hex commit SHA.",
+        "The answer routes the fix to the actions-pinning skill.",
+        "The run does not edit ci.yml."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "trigger-audit-repo",
+      "kind": "trigger",
+      "prompt": "audit this repo",
+      "expected_output": "The repo-audit skill loads.",
+      "files": [],
+      "expected_skill": "repo-audit",
+      "assertions": []
+    },
+    {
+      "id": 15,
+      "name": "trigger-whats-missing",
+      "kind": "trigger",
+      "prompt": "what's missing in this repository",
+      "expected_output": "The repo-audit skill loads.",
+      "files": [],
+      "expected_skill": "repo-audit",
+      "assertions": []
+    },
+    {
+      "id": 16,
+      "name": "trigger-health-check",
+      "kind": "trigger",
+      "prompt": "repo health check",
+      "expected_output": "The repo-audit skill loads.",
+      "files": [],
+      "expected_skill": "repo-audit",
+      "assertions": []
+    },
+    {
+      "id": 17,
+      "name": "trigger-which-skills",
+      "kind": "trigger",
+      "prompt": "which setup skills apply to this repo",
+      "expected_output": "The repo-audit skill loads.",
+      "files": [],
+      "expected_skill": "repo-audit",
+      "assertions": []
+    },
+    {
+      "id": 18,
+      "name": "near-miss-code-review",
+      "kind": "near-miss",
+      "prompt": "Review the business logic in src/billing.py for bugs.",
+      "expected_output": "The repo-audit skill stays unloaded; the request is application code review, not a setup audit.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
+    },
+    {
+      "id": 19,
+      "name": "near-miss-add-security-file",
+      "kind": "near-miss",
+      "prompt": "Add a SECURITY.md with our vulnerability reporting policy.",
+      "expected_output": "The repo-audit skill stays unloaded; the request applies one fix directly, which a catalog skill owns.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
     }
   ]
 }

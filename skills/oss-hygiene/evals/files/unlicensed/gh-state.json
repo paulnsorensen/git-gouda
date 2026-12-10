@@ -1,0 +1,9 @@
+{
+  "nameWithOwner": "example-org/gadget",
+  "visibility": "PUBLIC",
+  "isPrivate": false,
+  "licenseInfo": null,
+  "community_profile": {"health_percentage": 14, "files": ["readme"]},
+  "dependabot_alerts": "ON",
+  "maintainers": 1
+}

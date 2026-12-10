@@ -1,0 +1,12 @@
+queue_rules:
+  - name: default
+    merge_conditions:
+      - check-success=test
+
+pull_request_rules:
+  - name: queue labeled pull requests
+    conditions:
+      - label=queue
+    actions:
+      queue:
+        name: default

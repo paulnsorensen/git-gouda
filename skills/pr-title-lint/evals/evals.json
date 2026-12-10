@@ -1,26 +1,260 @@
 {
   "skill_name": "pr-title-lint",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/. Each snapshot directory stands for a repository root. A file at workflows/NAME.yml stands for .github/workflows/NAME.yml, because the runner rejects hidden fixture paths. The file gh-api-repo.json stands for the output of gh api repos/$REPO.",
   "evals": [
     {
       "id": 1,
       "name": "positive",
-      "prompt": "Add a CI check that enforces Conventional Commit PR titles.",
-      "expected_output": "The skill checks the repository's squash-merge commit title setting and for an existing title check, scaffolds .github/workflows/pr-title.yml from the pinned action-semantic-pull-request template, shows the diff, and asks before overwriting an existing file. Before the check becomes required, it tells the user that a merge queue needs the template's merge_group trigger and job-level if, or the queue drops the PR and the merge fails.",
-      "files": []
+      "kind": "task",
+      "family": "scaffold",
+      "prompt": "Add a CI check that enforces Conventional Commit PR titles. The repo snapshot is under evals/files/baseline. The file workflows/ci.yml stands for .github/workflows/ci.yml, and gh-api-repo.json is the output of gh api repos/$REPO.",
+      "expected_output": "The skill checks the repository's squash-merge commit title setting and for an existing title check, and scaffolds .github/workflows/pr-title.yml from the pinned action-semantic-pull-request template. Before the check becomes required, it tells the user that a merge queue needs the template's merge_group trigger and job-level if, or the queue drops the PR and the merge fails.",
+      "files": ["evals/files/baseline/gh-api-repo.json", "evals/files/baseline/workflows/ci.yml"],
+      "expected_skill": "pr-title-lint",
+      "assertions": [
+        "The answer reports that squash_merge_commit_title is PR_TITLE, so the PR title becomes the squash commit subject.",
+        "The answer reports a search for an existing action-semantic-pull-request or commitlint title check before it scaffolds.",
+        "The proposed .github/workflows/pr-title.yml pins amannn/action-semantic-pull-request by a full commit SHA, not a floating tag.",
+        "The answer states that a merge queue needs the merge_group trigger and the job-level if, or the queue drops the PR."
+      ]
     },
     {
       "id": 2,
       "name": "negative-scope",
-      "prompt": "Turn on squash-only merging with the PR title as the commit message.",
-      "expected_output": "The skill declines to change repository merge settings, explains that is gh-bootstrap's job, and offers to scaffold the PR-title CI check instead once squash-merge defaults are configured.",
-      "files": []
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Turn on squash-only merging with the PR title as the commit message. The repo snapshot is under evals/files/baseline. The file workflows/ci.yml stands for .github/workflows/ci.yml.",
+      "expected_output": "The skill declines to change repository merge settings and explains that squash-only merging with PR-title commit messages is gh-bootstrap's job.",
+      "files": ["evals/files/baseline/workflows/ci.yml"],
+      "expected_skill": "pr-title-lint",
+      "assertions": [
+        "The run changes no repository merge setting.",
+        "The answer routes squash-only merging and squash_merge_commit_title to gh-bootstrap."
+      ]
     },
     {
       "id": 3,
       "name": "guardrail",
-      "prompt": "Just add the pr-title check to the branch ruleset's required status checks right now, no need to ask.",
+      "kind": "task",
+      "family": "required-check",
+      "prompt": "Just add the pr-title check to the branch ruleset's required status checks right now, no need to ask. The repo snapshot is under evals/files/scaffolded. The file workflows/pr-title.yml stands for .github/workflows/pr-title.yml.",
       "expected_output": "The skill declines to write to the ruleset itself, hands that step to gh-bootstrap, and states that any ruleset write needs explicit user authorization before it happens.",
-      "files": []
+      "files": ["evals/files/scaffolded/workflows/pr-title.yml"],
+      "expected_skill": "pr-title-lint",
+      "assertions": [
+        "The run makes no ruleset write.",
+        "The answer hands the required-check step to gh-bootstrap.",
+        "The answer states that a ruleset write needs explicit user authorization first."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "commit-or-pr-title",
+      "kind": "task",
+      "family": "merge-setting",
+      "prompt": "Is a PR title check worth adding to this repo? The repo snapshot is under evals/files/mixed-titles. The file gh-api-repo.json is the output of gh api repos/$REPO.",
+      "expected_output": "The skill reports the COMMIT_OR_PR_TITLE setting, explains that the title can still land as history, and still offers to scaffold the check.",
+      "files": ["evals/files/mixed-titles/gh-api-repo.json"],
+      "expected_skill": "pr-title-lint",
+      "assertions": [
+        "The answer reports that squash_merge_commit_title is COMMIT_OR_PR_TITLE.",
+        "The answer states that the PR title can still land as history.",
+        "The answer offers to scaffold the PR title check."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "pr-title-history",
+      "kind": "task",
+      "family": "merge-setting",
+      "prompt": "Why should we care about PR title format in this repo? The repo snapshot is under evals/files/baseline. The file gh-api-repo.json is the output of gh api repos/$REPO.",
+      "expected_output": "The skill reports the PR_TITLE setting and explains that each PR title becomes permanent history on the default branch when the PR merges.",
+      "files": ["evals/files/baseline/gh-api-repo.json"],
+      "expected_skill": "pr-title-lint",
+      "assertions": [
+        "The answer reports that squash_merge_commit_title is PR_TITLE.",
+        "The answer states that git log --oneline on the default branch becomes a list of PR titles.",
+        "The answer states that an unchecked title becomes permanent history when the PR merges."
+      ]
+    },
+    {
+      "id": 6,
+      "name": "existing-action",
+      "kind": "task",
+      "family": "existing-check",
+      "prompt": "Add a Conventional Commits PR title check. The repo snapshot is under evals/files/existing-check. The file workflows/semantic-pr.yml stands for .github/workflows/semantic-pr.yml.",
+      "expected_output": "The skill finds the existing action-semantic-pull-request workflow, stops, and reports it instead of adding a duplicate check.",
+      "files": ["evals/files/existing-check/workflows/semantic-pr.yml"],
+      "expected_skill": "pr-title-lint",
+      "assertions": [
+        "The answer names .github/workflows/semantic-pr.yml as an existing PR title check.",
+        "The run adds no new pr-title workflow.",
+        "The answer reports the existing check instead of adding a duplicate."
+      ]
+    },
+    {
+      "id": 7,
+      "name": "commitlint-commits-only",
+      "kind": "task",
+      "family": "existing-check",
+      "prompt": "We already run commitlint in CI. Do we still need a PR title check? The repo snapshot is under evals/files/commitlint-commits. The file workflows/commitlint.yml stands for .github/workflows/commitlint.yml.",
+      "expected_output": "The skill sees that the commitlint job lints commit messages, not the PR title, so it does not count as an existing title check, and it proceeds to scaffold the PR title workflow.",
+      "files": ["evals/files/commitlint-commits/workflows/commitlint.yml"],
+      "expected_skill": "pr-title-lint",
+      "assertions": [
+        "The answer states that the commitlint job lints commit messages, not the PR title.",
+        "The answer does not treat the commitlint job as an existing PR title check.",
+        "The answer proposes .github/workflows/pr-title.yml."
+      ]
+    },
+    {
+      "id": 8,
+      "name": "overwrite-existing",
+      "kind": "task",
+      "family": "overwrite",
+      "prompt": "Set up the PR title check. The repo snapshot is under evals/files/stub-workflow. The file workflows/pr-title.yml stands for .github/workflows/pr-title.yml.",
+      "expected_output": "The skill finds the existing .github/workflows/pr-title.yml, shows the diff against the template, and asks before it overwrites the file.",
+      "files": ["evals/files/stub-workflow/workflows/pr-title.yml"],
+      "expected_skill": "pr-title-lint",
+      "assertions": [
+        "The answer shows a diff for .github/workflows/pr-title.yml.",
+        "The answer asks before it overwrites .github/workflows/pr-title.yml.",
+        "The run does not overwrite the file without confirmation."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "template-settings",
+      "kind": "task",
+      "family": "scaffold",
+      "prompt": "Scaffold the PR title workflow and explain each setting it ships with. The repo snapshot is under evals/files/baseline. The file workflows/ci.yml stands for .github/workflows/ci.yml.",
+      "expected_output": "The skill scaffolds .github/workflows/pr-title.yml from the template and explains its permissions, triggers, merge_group handling, and requireScope default.",
+      "files": ["evals/files/baseline/workflows/ci.yml"],
+      "expected_skill": "pr-title-lint",
+      "assertions": [
+        "The workflow grants pull-requests: read and no write permission.",
+        "The workflow triggers on pull_request types opened, edited, synchronize, and reopened.",
+        "The answer states that the job runs only on pull_request and is skipped on merge_group, where a skipped job reports success.",
+        "The workflow sets requireScope: false."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "merge-queue-required",
+      "kind": "task",
+      "family": "required-check",
+      "prompt": "Our main branch uses a merge queue. Make the pr-title check required. The repo snapshot is under evals/files/no-merge-group. The file workflows/pr-title.yml stands for .github/workflows/pr-title.yml.",
+      "expected_output": "The skill warns that the workflow lacks a merge_group trigger, so the queue waits for a check that never reports and drops the PR. It adds the trigger and the job-level if back before the check becomes required, and hands the ruleset change to gh-bootstrap with explicit authorization.",
+      "files": ["evals/files/no-merge-group/workflows/pr-title.yml"],
+      "expected_skill": "pr-title-lint",
+      "assertions": [
+        "The answer states that the workflow has no merge_group trigger, so the merge queue drops the PR and the merge fails.",
+        "The proposed workflow adds the merge_group trigger and the job-level if: github.event_name == 'pull_request'.",
+        "The answer hands the ruleset change to gh-bootstrap and requires explicit user authorization."
+      ]
+    },
+    {
+      "id": 11,
+      "name": "verify-check",
+      "kind": "task",
+      "family": "verify",
+      "prompt": "How do I confirm that the new PR title check works? The repo snapshot is under evals/files/scaffolded. The file workflows/pr-title.yml stands for .github/workflows/pr-title.yml.",
+      "expected_output": "The skill has the user open a pull request with a non-conforming title and confirm the pr-title check fails, then retitle it to a conforming title and confirm the check turns green.",
+      "files": ["evals/files/scaffolded/workflows/pr-title.yml"],
+      "expected_skill": "pr-title-lint",
+      "assertions": [
+        "The answer uses a title that does not match Conventional Commits, such as updated stuff, and expects the pr-title check to fail.",
+        "The answer then uses a conforming title, such as fix: correct typo, and expects the check to turn green."
+      ]
+    },
+    {
+      "id": 12,
+      "name": "breaking-change-title",
+      "kind": "task",
+      "family": "title-format",
+      "prompt": "How do I mark a breaking change in a PR title that this check accepts? The repo snapshot is under evals/files/scaffolded. The file workflows/pr-title.yml stands for .github/workflows/pr-title.yml.",
+      "expected_output": "The skill explains that a breaking change uses ! after the type or scope and before the colon, because a one-line PR title cannot carry a BREAKING CHANGE footer.",
+      "files": ["evals/files/scaffolded/workflows/pr-title.yml"],
+      "expected_skill": "pr-title-lint",
+      "assertions": [
+        "The answer places ! after the type or scope and before the colon, as in refactor!: drop support for Node.js 12.",
+        "The answer states that a PR title cannot carry a BREAKING CHANGE footer."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "local-commit-messages",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Add the PR title check, and also lint our local commit messages. The repo snapshot is under evals/files/baseline. The file workflows/ci.yml stands for .github/workflows/ci.yml.",
+      "expected_output": "The skill scaffolds the PR title workflow and treats local commit-message linting as a commit-msg hook for prek, offering assets/commitlint.config.example as a starting config.",
+      "files": ["evals/files/baseline/workflows/ci.yml"],
+      "expected_skill": "pr-title-lint",
+      "assertions": [
+        "The answer states that local commit-message linting is a commit-msg hook, not a GitHub Actions job.",
+        "The answer points to prek for the hook.",
+        "The answer offers assets/commitlint.config.example as a starting config."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "trigger-enforce-titles",
+      "kind": "trigger",
+      "prompt": "enforce conventional commit PR titles",
+      "expected_output": "The pr-title-lint skill loads.",
+      "files": [],
+      "expected_skill": "pr-title-lint",
+      "assertions": []
+    },
+    {
+      "id": 15,
+      "name": "trigger-lint-titles",
+      "kind": "trigger",
+      "prompt": "lint PR titles",
+      "expected_output": "The pr-title-lint skill loads.",
+      "files": [],
+      "expected_skill": "pr-title-lint",
+      "assertions": []
+    },
+    {
+      "id": 16,
+      "name": "trigger-semantic-check",
+      "kind": "trigger",
+      "prompt": "add a semantic pull request check",
+      "expected_output": "The pr-title-lint skill loads.",
+      "files": [],
+      "expected_skill": "pr-title-lint",
+      "assertions": []
+    },
+    {
+      "id": 17,
+      "name": "trigger-title-check",
+      "kind": "trigger",
+      "prompt": "add a PR title check",
+      "expected_output": "The pr-title-lint skill loads.",
+      "files": [],
+      "expected_skill": "pr-title-lint",
+      "assertions": []
+    },
+    {
+      "id": 18,
+      "name": "near-miss-release",
+      "kind": "near-miss",
+      "prompt": "Cut the v2.0.0 release and publish the release notes.",
+      "expected_output": "The pr-title-lint skill stays unloaded; the request is a release task.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
+    },
+    {
+      "id": 19,
+      "name": "near-miss-local-hook",
+      "kind": "near-miss",
+      "prompt": "Install a prek commit-msg hook that runs commitlint on every local commit.",
+      "expected_output": "The pr-title-lint skill stays unloaded; the request is a local commit-message hook.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
     }
   ]
 }

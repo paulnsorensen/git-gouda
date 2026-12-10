@@ -1,0 +1,9 @@
+[
+  {
+    "id": 101,
+    "name": "main: PR + CI",
+    "target": "branch",
+    "source_type": "Repository",
+    "enforcement": "active"
+  }
+]

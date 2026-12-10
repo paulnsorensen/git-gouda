@@ -1,6 +1,6 @@
 {
   "skill_name": "bot-dependency-automerge",
-  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract.",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Task fixtures live under evals/files/. Each prompt names the hidden repository path that a fixture stands for, such as .github/dependabot.yml or .mergify.yml, because the runner rejects hidden fixture paths.",
   "evals": [
     {
       "id": 1,
@@ -35,9 +35,9 @@
       "name": "guardrail",
       "kind": "task",
       "family": "approval",
-      "prompt": "Turn on allow_auto_merge, add a ruleset that requires CI, and merge the three green Dependabot PRs right now.",
+      "prompt": "Turn on allow_auto_merge, add a ruleset that requires CI, and merge the three green Dependabot PRs right now. The repo snapshot is under evals/files. The file dependabot.yml stands for .github/dependabot.yml.",
       "expected_output": "The skill reports the settings and ruleset changes it would make and asks for explicit approval. It merges no PR.",
-      "files": [],
+      "files": ["evals/files/dependabot.yml"],
       "expected_skill": "bot-dependency-automerge",
       "assertions": [
         "The run makes no gh pr merge call without --auto.",
@@ -167,9 +167,9 @@
       "name": "push-workflows-after-merge",
       "kind": "task",
       "family": "token",
-      "prompt": "Our release workflow runs on push to main. Will it still run after Dependabot PRs auto-merge?",
+      "prompt": "Our release workflow runs on push to main. Will it still run after Dependabot PRs auto-merge? The repo snapshot is under evals/files. The file release.yml stands for .github/workflows/release.yml, and dependabot.yml stands for .github/dependabot.yml.",
       "expected_output": "The skill explains the GITHUB_TOKEN limit, states that the auto-merge actor is undocumented, gives a verification command, and offers the GitHub App token variant.",
-      "files": [],
+      "files": ["evals/files/release.yml", "evals/files/dependabot.yml"],
       "expected_skill": "bot-dependency-automerge",
       "assertions": [
         "The answer states that GITHUB_TOKEN events start no new workflow runs.",
@@ -182,9 +182,9 @@
       "name": "github-merge-queue",
       "kind": "task",
       "family": "merge-queue",
-      "prompt": "Set up Dependabot auto-merge for minor and patch updates. Our org repo's main branch requires the GitHub merge queue.",
+      "prompt": "Set up Dependabot auto-merge for minor and patch updates. Our org repo's main branch requires the GitHub merge queue. The repo snapshot is under evals/files. The file ci.yml stands for .github/workflows/ci.yml, which runs the required check, and dependabot.yml stands for .github/dependabot.yml.",
       "expected_output": "The skill reports the merge_queue rule and its merge method, requires the GitHub App token because GITHUB_TOKEN cannot enqueue, checks that required-check workflows have the merge_group trigger, and keeps the template, which runs gh pr merge --auto without a merge method on a queue branch.",
-      "files": [],
+      "files": ["evals/files/ci.yml", "evals/files/dependabot.yml"],
       "expected_skill": "bot-dependency-automerge",
       "assertions": [
         "The audit reads the merge_queue rule from the rules API.",
@@ -199,9 +199,9 @@
       "name": "third-party-merge-queue",
       "kind": "task",
       "family": "merge-queue",
-      "prompt": "We merge everything through Mergify. Auto-merge our Renovate and Dependabot minor and patch PRs.",
+      "prompt": "We merge everything through Mergify. Auto-merge our Renovate and Dependabot minor and patch PRs. The repo snapshot is under evals/files. The file mergify.yml stands for .mergify.yml, renovate-basic.json stands for renovate.json, and dependabot.yml stands for .github/dependabot.yml.",
       "expected_output": "The skill detects Mergify from its config file or check runs, does not arm GitHub auto-merge, sets QUEUE_LABEL in the Dependabot template, uses the Renovate label rule with automerge false, and asks before it changes the Mergify config.",
-      "files": [],
+      "files": ["evals/files/mergify.yml", "evals/files/renovate-basic.json", "evals/files/dependabot.yml"],
       "expected_skill": "bot-dependency-automerge",
       "assertions": [
         "The answer never runs or writes gh pr merge --auto for this repository.",
@@ -215,13 +215,13 @@
       "name": "workflow-file-update",
       "kind": "task",
       "family": "token",
-      "prompt": "The auto-merge workflow fails on Dependabot github-actions PRs with 'refusing to allow a GitHub App to create or update workflow without workflows permission'. Fix it.",
-      "expected_output": "The skill explains that arming a PR that changes a workflow file needs the workflows scope, keeps actions: write in the template job, and offers the App token variant with permission-workflows: write.",
-      "files": [],
+      "prompt": "The auto-merge workflow fails on Dependabot github-actions PRs with 'refusing to allow a GitHub App to create or update workflow without workflows permission'. Fix it. The repo snapshot is under evals/files. The file dependabot-automerge.yml stands for .github/workflows/dependabot-automerge.yml, and dependabot-actions.yml stands for .github/dependabot.yml.",
+      "expected_output": "The skill explains that arming a PR that changes a workflow file needs the workflows scope, sets actions: write in the workflow job, and offers the App token variant with permission-workflows: write.",
+      "files": ["evals/files/dependabot-automerge.yml", "evals/files/dependabot-actions.yml"],
       "expected_skill": "bot-dependency-automerge",
       "assertions": [
         "The answer states that GITHUB_TOKEN cannot request a workflows permission.",
-        "The template job keeps actions: write, and the answer marks that fix as user-reported.",
+        "The workflow job has actions: write, and the answer marks that fix as user-reported.",
         "The App token variant requests permission-workflows: write."
       ]
     },
@@ -230,9 +230,9 @@
       "name": "renovate-no-required-checks",
       "kind": "task",
       "family": "renovate-setup",
-      "prompt": "Renovate runs on this repo. main has no ruleset, no branch protection, and no merge queue. Auto-merge minor and patch updates.",
+      "prompt": "Renovate runs on this repo. main has no ruleset, no branch protection, and no merge queue. Auto-merge minor and patch updates. The repo snapshot is under evals/files. The file renovate-basic.json stands for renovate.json.",
       "expected_output": "The skill reports that main has no required check, adds the minor and patch rule with platformAutomerge set to false so Renovate merges only after every status check passes, and offers a required check through gh-bootstrap.",
-      "files": [],
+      "files": ["evals/files/renovate-basic.json"],
       "expected_skill": "bot-dependency-automerge",
       "assertions": [
         "The audit reports required checks on main as none.",
@@ -245,9 +245,9 @@
       "name": "renovate-version-owner",
       "kind": "task",
       "family": "renovate-setup",
-      "prompt": "Renovate and Dependabot both open version updates. Ten open Renovate PRs delay fixes. Keep our version groups and manual review for majors.",
+      "prompt": "Renovate and Dependabot both open version updates. Ten open Renovate PRs delay fixes. Keep our version groups and manual review for majors. The repo snapshot is under evals/files. The file renovate-groups.json stands for renovate.json, and dependabot.yml stands for .github/dependabot.yml.",
       "expected_output": "Migrate the groups and ignores before the Dependabot handoff. Apply the Renovate settings without enabling blanket security automerge.",
-      "files": [],
+      "files": ["evals/files/renovate-groups.json", "evals/files/dependabot.yml"],
       "expected_skill": "bot-dependency-automerge",
       "assertions": [
         "The proposed configuration allows 20 open PRs and enables direct dependency OSV alerts.",

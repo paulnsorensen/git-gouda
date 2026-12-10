@@ -4,6 +4,12 @@ Every justfile this skill generates exposes **one** command an agent runs after
 every change — `just build` — and its no-autofix twin `just ci`. This is the
 default recipe. Everything else (run, dev, dist, docs, clean) is secondary.
 
+## Contents
+
+- Why one command, compacted
+- The recipes
+- Mandatory doc updates
+
 ## Why one command, compacted
 
 Three findings drive this design. They are evidence for the *shape*, not

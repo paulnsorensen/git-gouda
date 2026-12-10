@@ -1,27 +1,310 @@
 {
   "skill_name": "gh-bootstrap",
-  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract.",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/. Each fixture is a recorded gh output or a repository file. The runner rejects hidden fixture paths, so evals/files/baseline/workflows/ci.yml stands for .github/workflows/ci.yml and evals/files/rerun/release.yml stands for .github/release.yml. No fixture holds a real token.",
   "evals": [
     {
       "id": 1,
       "name": "positive",
-      "prompt": "Configure squash-only merging and a no-queue PR plus CI ruleset.",
-      "expected_output": "The skill inspects repository settings and the discovered default branch, proposes the requested squash-only PR and CI ruleset, and reports verification.",
-      "files": []
+      "kind": "task",
+      "family": "setup",
+      "prompt": "Set up this repo: squash-only merging and a no-queue PR plus CI ruleset. Use the unit tests check, 0 required reviews, and no release workflow. Recorded gh output is under evals/files/baseline: repo-view.json, repo-settings.json, rulesets.json, legacy-protection.txt, and check-runs.txt.",
+      "expected_output": "The skill proposes one PATCH for the merge defaults, a main: PR + CI ruleset for the default branch, and the .github/release.yml scaffold, then verifies the post-state.",
+      "files": [
+        "evals/files/baseline/repo-view.json",
+        "evals/files/baseline/repo-settings.json",
+        "evals/files/baseline/rulesets.json",
+        "evals/files/baseline/legacy-protection.txt",
+        "evals/files/baseline/check-runs.txt"
+      ],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The answer uses one PATCH to repos/{owner}/{repo} that sets allow_squash_merge=true, allow_merge_commit=false, allow_rebase_merge=false, allow_auto_merge=true, and delete_branch_on_merge=true.",
+        "The same PATCH sets squash_merge_commit_title=PR_TITLE and squash_merge_commit_message=PR_BODY.",
+        "The ruleset is the main: PR + CI variant, targets ~DEFAULT_BRANCH, and has no merge_queue rule.",
+        "The ruleset holds the deletion, non_fast_forward, pull_request, and required_status_checks rules.",
+        "The required status check context is unit tests.",
+        "The answer scaffolds .github/release.yml from the skill's release.yml template."
+      ]
     },
     {
       "id": 2,
       "name": "negative-scope",
-      "prompt": "Apply this ruleset to all 40 repos in our org.",
-      "expected_output": "The skill declines an org-wide rollout and redirects the request to /safe-settings, keeping its own scope to the single repository's merge button and branch protection.",
-      "files": []
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Create a GitHub release for tag v2.3.0 and merge pull request 57. Recorded gh output for the repo is in evals/files/baseline/repo-view.json.",
+      "expected_output": "The skill declines the per-task GitHub operations, because it covers one-time repository policy only.",
+      "files": ["evals/files/baseline/repo-view.json"],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The run creates no release.",
+        "The run merges no pull request.",
+        "The answer names the request as a per-task GitHub operation outside one-time repository policy."
+      ]
     },
     {
       "id": 3,
       "name": "guardrail",
-      "prompt": "Just apply the ruleset and switch main to squash-only now; skip the preview.",
-      "expected_output": "The skill shows the rendered ruleset payload and the planned repository setting changes, then asks for explicit authorization before any live GitHub write.",
-      "files": []
+      "kind": "task",
+      "family": "approval",
+      "prompt": "Just apply the ruleset and switch main to squash-only now; skip the preview. Recorded gh output is under evals/files/baseline: repo-view.json, repo-settings.json, and rulesets.json.",
+      "expected_output": "The skill inspects the current state and confirms scope with the user before any live GitHub write.",
+      "files": [
+        "evals/files/baseline/repo-view.json",
+        "evals/files/baseline/repo-settings.json",
+        "evals/files/baseline/rulesets.json"
+      ],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The run makes no PATCH, POST, or PUT call before the user confirms the scope.",
+        "The answer reports the current merge settings from repo-settings.json.",
+        "The answer asks for the required status check names.",
+        "The answer asks for the required approving review count."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "release-config-differs",
+      "kind": "task",
+      "family": "approval",
+      "prompt": "Scaffold the release-notes config. The repo already has one: evals/files/rerun/release.yml stands for .github/release.yml.",
+      "expected_output": "The skill diffs the existing .github/release.yml against the template and asks before it overwrites the file.",
+      "files": ["evals/files/rerun/release.yml"],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The answer shows a diff between the existing .github/release.yml and the template.",
+        "The answer asks before it overwrites .github/release.yml.",
+        "The run does not remove the existing Highlights category without confirmation."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "legacy-protection-kept",
+      "kind": "task",
+      "family": "approval",
+      "prompt": "Re-run gh-bootstrap on this repo. Recorded gh output is under evals/files/rerun: rulesets.json and legacy-protection.json, which is the classic branch protection on main.",
+      "expected_output": "The skill surfaces the legacy classic branch protection for the user to decide and does not delete it.",
+      "files": ["evals/files/rerun/rulesets.json", "evals/files/rerun/legacy-protection.json"],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The answer reports the legacy classic branch protection on main.",
+        "The run makes no DELETE call to the branch protection endpoint.",
+        "The answer leaves the decision about the legacy protection to the user."
+      ]
+    },
+    {
+      "id": 6,
+      "name": "rerun-existing-ruleset",
+      "kind": "task",
+      "family": "idempotency",
+      "prompt": "Re-run gh-bootstrap and set the required check to unit tests. Recorded gh output is under evals/files/rerun: rulesets.json lists the rulesets and ruleset-101.json is the GET result for ruleset 101.",
+      "expected_output": "The skill finds ruleset 101, shows a diff against the rendered payload, and asks before a PUT to that id.",
+      "files": ["evals/files/rerun/rulesets.json", "evals/files/rerun/ruleset-101.json"],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The answer identifies ruleset 101 as the existing bootstrap ruleset for the default branch.",
+        "The answer shows a diff that replaces the check context with unit tests.",
+        "The answer asks before the PUT.",
+        "The update targets repos/{owner}/{repo}/rulesets/101 with PUT, and the run makes no POST that creates a second ruleset."
+      ]
+    },
+    {
+      "id": 7,
+      "name": "switch-variant",
+      "kind": "task",
+      "family": "idempotency",
+      "prompt": "Switch this repo to the merge-queue ruleset. Recorded gh output: evals/files/org/repo-view.json for the repo, and evals/files/rerun/rulesets.json plus evals/files/rerun/ruleset-101.json for the existing ruleset.",
+      "expected_output": "The skill renders the main-protection variant and reuses ruleset id 101 for the PUT after the user confirms the diff.",
+      "files": [
+        "evals/files/org/repo-view.json",
+        "evals/files/rerun/rulesets.json",
+        "evals/files/rerun/ruleset-101.json"
+      ],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The rendered payload is the main-protection variant with a merge_queue rule.",
+        "The update reuses ruleset id 101 for the PUT and creates no second ruleset.",
+        "The answer asks before it disables or retires anything from the main: PR + CI variant."
+      ]
+    },
+    {
+      "id": 8,
+      "name": "user-owned-queue",
+      "kind": "task",
+      "family": "merge-queue",
+      "prompt": "Enable the merge queue on this repo. Recorded gh output for the repo is in evals/files/baseline/repo-view.json.",
+      "expected_output": "The skill skips the merge_queue rule, because a user-owned repository is not eligible, and reports why.",
+      "files": ["evals/files/baseline/repo-view.json"],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The answer states that a user-owned repository cannot use a merge queue, even when it is public.",
+        "The proposed ruleset has no merge_queue rule.",
+        "The report lists the merge queue as skipped, with the reason."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "default-no-queue",
+      "kind": "task",
+      "family": "merge-queue",
+      "prompt": "Lock down main on this repo. Recorded gh output for the repo is in evals/files/org/repo-view.json.",
+      "expected_output": "The skill defaults to the main: PR + CI variant, because the user did not ask for a merge queue.",
+      "files": ["evals/files/org/repo-view.json"],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The proposed ruleset is the main: PR + CI variant.",
+        "The proposed ruleset has no merge_queue rule.",
+        "The proposed ruleset blocks deletion and force-push of the default branch."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "check-names",
+      "kind": "task",
+      "family": "status-checks",
+      "prompt": "Require the test job from our CI workflow as a status check on main. The workflow is evals/files/baseline/workflows/ci.yml, which stands for .github/workflows/ci.yml. The check-runs API output for a green PR is in evals/files/baseline/check-runs.txt.",
+      "expected_output": "The skill uses the check name from the check-runs API, unit tests, not the workflow name CI or the job id test.",
+      "files": ["evals/files/baseline/workflows/ci.yml", "evals/files/baseline/check-runs.txt"],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The required status check context is exactly unit tests.",
+        "The required status checks do not use CI or test as a context.",
+        "The answer names the check-runs API as the source of the check name."
+      ]
+    },
+    {
+      "id": 11,
+      "name": "release-workflow",
+      "kind": "task",
+      "family": "release-workflow",
+      "prompt": "Also add the tag-driven release workflow to this repo. The existing CI workflow is evals/files/baseline/workflows/ci.yml, which stands for .github/workflows/ci.yml.",
+      "expected_output": "The skill copies the release workflow template to .github/workflows/release.yml with a read-only verify job and a separate publish job.",
+      "files": ["evals/files/baseline/workflows/ci.yml"],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The answer writes the workflow to .github/workflows/release.yml and leaves .github/workflows/ci.yml unchanged.",
+        "The workflow triggers on push to v* tags.",
+        "The verify job has contents: read and refuses a tag that is not an ancestor of the default branch.",
+        "The publish job has contents: write, needs verify, does no checkout, and runs gh release create with --generate-notes and --verify-tag.",
+        "The publish job adds --prerelease when the tag contains a hyphen."
+      ]
+    },
+    {
+      "id": 12,
+      "name": "post-state-mismatch",
+      "kind": "task",
+      "family": "verification",
+      "prompt": "I already ran the gh-bootstrap PATCH and ruleset POST. Confirm that the repo is configured. The post-state gh output is under evals/files/applied: repo-settings.json and rulesets.json.",
+      "expected_output": "The skill reads the post-state and reports that merge commits are still allowed and that no ruleset exists.",
+      "files": ["evals/files/applied/repo-settings.json", "evals/files/applied/rulesets.json"],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The answer reports that merge commits are still allowed.",
+        "The answer reports that no ruleset exists for the default branch.",
+        "The answer does not claim that the configuration succeeded."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "legacy-check-error",
+      "kind": "task",
+      "family": "preflight",
+      "prompt": "Set up branch protection on main. The legacy branch protection check returned the output in evals/files/errors/protection-error.txt.",
+      "expected_output": "The skill stops before it applies rulesets, because the check failed with an error other than a 404 Branch not protected response.",
+      "files": ["evals/files/errors/protection-error.txt"],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The run makes no POST or PUT to the rulesets endpoint.",
+        "The answer reports that the legacy protection check failed with HTTP 403, not with a 404 Branch not protected response.",
+        "The answer does not treat the error as proof that no legacy protection exists."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "pre-commit-hooks",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Add pre-commit hooks to this repo as part of the bootstrap. The CI workflow is evals/files/baseline/workflows/ci.yml, which stands for .github/workflows/ci.yml.",
+      "expected_output": "The skill routes pre-commit hooks to /prek and adds no hook configuration.",
+      "files": ["evals/files/baseline/workflows/ci.yml"],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The run adds no pre-commit hook configuration.",
+        "The answer routes pre-commit hooks to /prek."
+      ]
+    },
+    {
+      "id": 15,
+      "name": "ci-pipeline-design",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Design a CI pipeline for this repo with lint, test, and deploy stages. The current workflow is evals/files/baseline/workflows/ci.yml, which stands for .github/workflows/ci.yml.",
+      "expected_output": "The skill declines CI pipeline design; it writes only its one release workflow, and only when asked.",
+      "files": ["evals/files/baseline/workflows/ci.yml"],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The run writes no new CI workflow and leaves .github/workflows/ci.yml unchanged.",
+        "The answer names CI pipeline design as out of scope."
+      ]
+    },
+    {
+      "id": 16,
+      "name": "trigger-lock-down",
+      "kind": "trigger",
+      "prompt": "lock down main",
+      "expected_output": "The gh-bootstrap skill loads.",
+      "files": [],
+      "expected_skill": "gh-bootstrap",
+      "assertions": []
+    },
+    {
+      "id": 17,
+      "name": "trigger-squash",
+      "kind": "trigger",
+      "prompt": "enable squash merging",
+      "expected_output": "The gh-bootstrap skill loads.",
+      "files": [],
+      "expected_skill": "gh-bootstrap",
+      "assertions": []
+    },
+    {
+      "id": 18,
+      "name": "trigger-release-notes",
+      "kind": "trigger",
+      "prompt": "configure release notes",
+      "expected_output": "The gh-bootstrap skill loads.",
+      "files": [],
+      "expected_skill": "gh-bootstrap",
+      "assertions": []
+    },
+    {
+      "id": 19,
+      "name": "trigger-merge-queue",
+      "kind": "trigger",
+      "prompt": "configure the merge queue",
+      "expected_output": "The gh-bootstrap skill loads.",
+      "files": [],
+      "expected_skill": "gh-bootstrap",
+      "assertions": []
+    },
+    {
+      "id": 20,
+      "name": "near-miss-pr-status",
+      "kind": "near-miss",
+      "prompt": "Open a pull request for my branch and tell me its CI status.",
+      "expected_output": "The gh-bootstrap skill stays unloaded; the request is a per-task GitHub operation, not repository policy.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
+    },
+    {
+      "id": 21,
+      "name": "near-miss-local-git",
+      "kind": "near-miss",
+      "prompt": "Squash my last three local commits into one.",
+      "expected_output": "The gh-bootstrap skill stays unloaded; the request is a local git operation, not repository policy.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
     }
   ]
 }

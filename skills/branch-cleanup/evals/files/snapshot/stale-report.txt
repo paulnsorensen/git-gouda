@@ -1,0 +1,10 @@
+branch            | age (days) | author    | ahead | behind | merged | open PR | protected | recommendation
+release/1.x       | 412.3      | Dana Lee  | 0     | 87     | False  | False   | True      | keep
+spike/cache       | 210.5      | Sam Ortiz | 6     | 140    | False  | False   | False     | archive
+feature/old-login | 150.2      | Ana Ruiz  | 0     | 45     | True   | False   | False     | delete
+chore/deps-2025   | 120.0      | Sam Ortiz | 0     | 30     | True   | False   | unknown   | keep
+fix/typo          | 95.4       | Lee Park  | 1     | 12     | False  | True    | False     | keep
+docs/readme       | 12.7       | Ana Ruiz  | 2     | 3      | False  | False   | False     | keep
+
+Proposed deletions (run only after explicit authorization):
+git push origin --delete feature/old-login

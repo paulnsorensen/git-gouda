@@ -3,7 +3,7 @@
 A monorepo still has **one** canonical command. `just build` at the root must
 mean "verify everything" — it composes each sub-module's gate rather than
 inventing a parallel one. This file shows how to keep the single-gate posture
-(see `agent-build.md`) when the repo is split across many justfiles.
+of `build` and `ci` when the repo is split across many justfiles.
 
 Two mechanisms, different jobs:
 
@@ -14,6 +14,12 @@ Two mechanisms, different jobs:
 
 Chapters: [Modules](https://just.systems/man/en/modules.html) ·
 [Imports](https://just.systems/man/en/imports.html).
+
+## Contents
+
+- Modules — `mod`
+- The aggregated root gate
+- Imports — `import`
 
 ## Modules — `mod`
 

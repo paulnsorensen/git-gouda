@@ -1,0 +1,11 @@
+{
+  "nameWithOwner": "example-org/widget",
+  "visibility": "PUBLIC",
+  "isPrivate": false,
+  "licenseInfo": {"key": "mit", "name": "MIT License"},
+  "community_profile": {"health_percentage": 42, "files": ["license", "readme", "security"]},
+  "dependabot_alerts": "ON",
+  "secret_scanning": "disabled",
+  "push_protection": "disabled",
+  "maintainers": 1
+}

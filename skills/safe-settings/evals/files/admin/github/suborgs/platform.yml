@@ -1,0 +1,5 @@
+suborgproperties:
+  - tier: critical
+
+repository:
+  allow_auto_merge: false

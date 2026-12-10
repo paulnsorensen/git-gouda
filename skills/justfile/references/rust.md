@@ -1,5 +1,11 @@
 # Rust Justfile Recipes
 
+## Contents
+
+- Template
+- Coverage notes
+- Notes
+
 ## Template
 
 ```just

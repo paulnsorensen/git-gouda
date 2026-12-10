@@ -1,5 +1,12 @@
 # Go Justfile Recipes
 
+## Contents
+
+- Template
+- Cross-compilation
+- Coverage notes
+- Notes
+
 ## Template
 
 ```just

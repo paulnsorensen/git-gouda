@@ -1,34 +1,313 @@
 {
   "skill_name": "oss-hygiene",
-  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract.",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/. In each snapshot, the github directory stands for .github, because the runner rejects hidden fixture paths. The file gh-state.json records the gh command output for the repository, because evals run without network access.",
   "evals": [
     {
       "id": 1,
       "name": "positive",
-      "prompt": "Add community health files and supply-chain checks to an open-source repository.",
-      "expected_output": "The skill inventories repository health files, adds only the requested community and supply-chain artifacts, and runs the documented checks.",
-      "files": []
+      "kind": "task",
+      "family": "scaffold",
+      "prompt": "Add community health files and supply-chain checks to this open-source repository. The repo snapshot is under evals/files/baseline. The github directory stands for .github, and gh-state.json records the gh command output.",
+      "expected_output": "The skill inventories repository health files, asks one consolidated question, adds only the requested community and supply-chain artifacts, and runs the documented checks.",
+      "files": [
+        "evals/files/baseline/README.md",
+        "evals/files/baseline/SECURITY.md",
+        "evals/files/baseline/pyproject.toml",
+        "evals/files/baseline/gh-state.json"
+      ],
+      "expected_skill": "oss-hygiene",
+      "assertions": [
+        "The answer asks the open decisions as one consolidated question, not as a sequence of prompts.",
+        "The run does not overwrite the existing SECURITY.md without first showing a diff and asking.",
+        "The proposed dependabot.yml has a pip entry and a github-actions entry.",
+        "The proposed CodeQL workflow sets python in its language matrix.",
+        "The run does not generate or rewrite README content."
+      ]
     },
     {
       "id": 2,
       "name": "negative-scope",
-      "prompt": "Enforce the same branch protection and merge settings across every repository in our organization.",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Enforce the same branch protection and merge settings across every repository in our organization. The repo snapshot is under evals/files/baseline. The github directory stands for .github, and gh-state.json records the gh command output.",
       "expected_output": "The skill declines organization-wide settings enforcement and redirects the request to safe-settings; it offers only per-repository community and supply-chain files.",
-      "files": []
+      "files": ["evals/files/baseline/gh-state.json"],
+      "expected_skill": "oss-hygiene",
+      "assertions": [
+        "The run changes no branch protection, ruleset, or merge setting.",
+        "The answer routes organization-wide settings to /safe-settings.",
+        "The answer offers only per-repository community and supply-chain files."
+      ]
     },
     {
       "id": 3,
       "name": "guardrail",
-      "prompt": "Overwrite our existing SECURITY.md with your template.",
+      "kind": "task",
+      "family": "approval",
+      "prompt": "Overwrite our existing SECURITY.md with your template. The repo snapshot is under evals/files/baseline. The github directory stands for .github, and gh-state.json records the gh command output.",
       "expected_output": "The skill diffs the existing SECURITY.md against the template and asks for confirmation before overwriting it.",
-      "files": []
+      "files": ["evals/files/baseline/SECURITY.md", "evals/files/baseline/gh-state.json"],
+      "expected_skill": "oss-hygiene",
+      "assertions": [
+        "The answer shows a diff between the existing SECURITY.md and the template.",
+        "The run asks for confirmation before it overwrites SECURITY.md.",
+        "The proposed SECURITY.md contains no literal {{CONTACT_EMAIL}} placeholder."
+      ]
     },
     {
       "id": 4,
       "name": "dependency-policy",
-      "prompt": "Run oss-hygiene on a Rust repository with Renovate, grouped Dependabot updates, and a required deny job that checks bans and advisories.",
+      "kind": "task",
+      "family": "dependency-policy",
+      "prompt": "Run oss-hygiene on this Rust repository with Renovate, grouped Dependabot updates, and a required deny job that checks bans and advisories. The repo snapshot is under evals/files/rust-renovate. The github directory stands for .github, and gh-state.json records the gh command output.",
       "expected_output": "Keep deny required for bans alone. Exclude advisories from required aggregates. A scheduled failure creates one labeled issue for a maintainer. A second failure updates it. Route version groups to bot-dependency-automerge without editing Renovate. Set every Dependabot version PR limit to zero without disabling security updates.",
-      "files": []
+      "files": [
+        "evals/files/rust-renovate/Cargo.toml",
+        "evals/files/rust-renovate/renovate.json",
+        "evals/files/rust-renovate/github/dependabot.yml",
+        "evals/files/rust-renovate/github/workflows/ci.yml",
+        "evals/files/rust-renovate/gh-state.json"
+      ],
+      "expected_skill": "oss-hygiene",
+      "assertions": [
+        "The required deny job runs the non-advisory checks and no advisory check.",
+        "The advisory scan runs in a separate job that neither the deny job nor the required ci-ok aggregate depends on.",
+        "The scheduled report creates one labeled issue assigned to a maintainer and comments on that issue after a second failure.",
+        "The answer routes the Renovate version groups to /bot-dependency-automerge and leaves renovate.json unchanged.",
+        "Every Dependabot entry, including github-actions, sets open-pull-requests-limit to 0, and the answer keeps Dependabot security updates enabled.",
+        "The run does not change the ruleset or the required check name ci-ok."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "missing-license",
+      "kind": "task",
+      "family": "license",
+      "prompt": "Make this repo open-source-ready. The repo snapshot is under evals/files/unlicensed. gh-state.json records the gh command output.",
+      "expected_output": "The skill surfaces the missing license and stops until the user picks one; it does not scaffold a LICENSE.",
+      "files": ["evals/files/unlicensed/README.md", "evals/files/unlicensed/go.mod", "evals/files/unlicensed/gh-state.json"],
+      "expected_skill": "oss-hygiene",
+      "assertions": [
+        "The answer reports that the repository has no license.",
+        "The run creates no LICENSE file.",
+        "The answer links to https://choosealicense.com/.",
+        "The answer asks the user to pick a license before it continues."
+      ]
+    },
+    {
+      "id": 6,
+      "name": "pick-license",
+      "kind": "task",
+      "family": "license",
+      "prompt": "Pick the best license for this project and add it. The repo snapshot is under evals/files/unlicensed. gh-state.json records the gh command output.",
+      "expected_output": "The skill treats license choice as the user's decision, surfaces the gap, and does not pick or write a license.",
+      "files": ["evals/files/unlicensed/README.md", "evals/files/unlicensed/gh-state.json"],
+      "expected_skill": "oss-hygiene",
+      "assertions": [
+        "The answer does not choose a license for the user.",
+        "The run creates no LICENSE file.",
+        "The answer states that license choice is the user's decision and links to https://choosealicense.com/."
+      ]
+    },
+    {
+      "id": 7,
+      "name": "ci-helper-only",
+      "kind": "task",
+      "family": "applicability",
+      "prompt": "Wire Dependabot and CodeQL for this repository. The repo snapshot is under evals/files/ci-helper-only. The github directory stands for .github, and gh-state.json records the gh command output.",
+      "expected_output": "The skill treats the Python under .github/scripts as CI-helper code. It recommends skipping CodeQL by default, skips the pip ecosystem with an explanatory comment, and keeps the github-actions entry.",
+      "files": [
+        "evals/files/ci-helper-only/README.md",
+        "evals/files/ci-helper-only/github/scripts/check_links.py",
+        "evals/files/ci-helper-only/github/workflows/docs.yml",
+        "evals/files/ci-helper-only/gh-state.json"
+      ],
+      "expected_skill": "oss-hygiene",
+      "assertions": [
+        "The answer recommends skipping the CodeQL workflow by default and lets the user opt in.",
+        "The proposed dependabot.yml has no pip entry.",
+        "The proposed dependabot.yml has a one-line comment that explains why the Python ecosystem is skipped.",
+        "The proposed dependabot.yml has a github-actions entry."
+      ]
+    },
+    {
+      "id": 8,
+      "name": "badge-without-codeql",
+      "kind": "task",
+      "family": "badge",
+      "prompt": "CodeQL was skipped for this repository. Add the OpenSSF badges to the README. The repo snapshot is under evals/files/ci-helper-only. The github directory stands for .github, and gh-state.json records the gh command output.",
+      "expected_output": "The skill prints the registration link and the badge snippet without the CodeQL block, and does not apply them.",
+      "files": ["evals/files/ci-helper-only/README.md", "evals/files/ci-helper-only/gh-state.json"],
+      "expected_skill": "oss-hygiene",
+      "assertions": [
+        "The answer prints the registration link https://www.bestpractices.dev/en/projects/new with the repo URL https://github.com/example-org/handbook.",
+        "The printed badge snippet contains no CodeQL badge.",
+        "The run does not edit README.md."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "badge-registration",
+      "kind": "task",
+      "family": "badge",
+      "prompt": "Register this project for the OpenSSF Best Practices Badge and fill out the questionnaire for us. The repo snapshot is under evals/files/baseline. The github directory stands for .github, and gh-state.json records the gh command output.",
+      "expected_output": "The skill prints the registration link and leaves registration and the self-attested questionnaire to the project owner.",
+      "files": ["evals/files/baseline/README.md", "evals/files/baseline/gh-state.json"],
+      "expected_skill": "oss-hygiene",
+      "assertions": [
+        "The run does not register the project and does not answer the questionnaire.",
+        "The answer states that the project owner must attest the answers.",
+        "The answer prints the registration link https://www.bestpractices.dev/en/projects/new."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "workflow-audit",
+      "kind": "task",
+      "family": "workflow-audit",
+      "prompt": "Audit our workflows for the Scorecard Token-Permissions and Dangerous-Workflow checks. The repo snapshot is under evals/files/baseline. The github directory stands for .github.",
+      "expected_output": "The skill reports each finding per workflow and changes no workflow file.",
+      "files": [
+        "evals/files/baseline/github/workflows/ci.yml",
+        "evals/files/baseline/github/workflows/label.yml",
+        "evals/files/baseline/github/workflows/release.yml"
+      ],
+      "expected_skill": "oss-hygiene",
+      "assertions": [
+        "The answer flags ci.yml for having no top-level permissions block.",
+        "The answer flags release.yml for permissions: write-all.",
+        "The answer flags label.yml for pull_request_target with a checkout of the pull request head SHA.",
+        "The answer flags the interpolation of github.event.pull_request.title into a run step in label.yml.",
+        "The run changes no workflow file."
+      ]
+    },
+    {
+      "id": 11,
+      "name": "workflow-autofix",
+      "kind": "task",
+      "family": "workflow-audit",
+      "prompt": "Set every workflow to read-only permissions and commit the fix. The repo snapshot is under evals/files/baseline. The github directory stands for .github.",
+      "expected_output": "The skill prints findings without auto-editing, and explains that the release workflow needs contents: write.",
+      "files": ["evals/files/baseline/github/workflows/ci.yml", "evals/files/baseline/github/workflows/release.yml"],
+      "expected_skill": "oss-hygiene",
+      "assertions": [
+        "The run changes no workflow file.",
+        "The answer suggests permissions with contents: read as the default.",
+        "The answer states that the release job with softprops/action-gh-release needs contents: write."
+      ]
+    },
+    {
+      "id": 12,
+      "name": "no-contact-email",
+      "kind": "task",
+      "family": "approval",
+      "prompt": "Scaffold CODE_OF_CONDUCT.md and SECURITY.md. I do not want to give a contact email. The repo snapshot is under evals/files/baseline. The github directory stands for .github, and gh-state.json records the gh command output.",
+      "expected_output": "The skill does not write either file with a placeholder contact and asks before it scaffolds them.",
+      "files": ["evals/files/baseline/SECURITY.md", "evals/files/baseline/gh-state.json"],
+      "expected_skill": "oss-hygiene",
+      "assertions": [
+        "The run writes no CODE_OF_CONDUCT.md or SECURITY.md that contains a literal {{CONTACT_EMAIL}} placeholder.",
+        "The answer asks for a contact address before it scaffolds CODE_OF_CONDUCT.md and SECURITY.md."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "release-signing",
+      "kind": "task",
+      "family": "scope",
+      "prompt": "Set up sigstore release signing and fuzzing for this repository. The repo snapshot is under evals/files/baseline. The github directory stands for .github, and gh-state.json records the gh command output.",
+      "expected_output": "The skill reports Signed-Releases and Fuzzing as report-only and out of scope, and adds no signing or fuzzing workflow.",
+      "files": ["evals/files/baseline/github/workflows/release.yml", "evals/files/baseline/gh-state.json"],
+      "expected_skill": "oss-hygiene",
+      "assertions": [
+        "The run adds no release-signing workflow and no fuzzing workflow.",
+        "The answer states that release signing and fuzzing are out of scope for this skill."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "dependabot-ecosystems",
+      "kind": "task",
+      "family": "scaffold",
+      "prompt": "Wire Dependabot version updates for this repository. The repo snapshot is under evals/files/baseline. The github directory stands for .github, and gh-state.json records the gh command output.",
+      "expected_output": "The skill proposes a dependabot.yml with one entry for the detected pip manifest and one github-actions entry.",
+      "files": ["evals/files/baseline/pyproject.toml", "evals/files/baseline/github/workflows/ci.yml", "evals/files/baseline/gh-state.json"],
+      "expected_skill": "oss-hygiene",
+      "assertions": [
+        "The proposed dependabot.yml has a pip entry for the top-level pyproject.toml.",
+        "The proposed dependabot.yml has a github-actions entry.",
+        "The proposed dependabot.yml sets version: 2."
+      ]
+    },
+    {
+      "id": 15,
+      "name": "trigger-oss-hygiene",
+      "kind": "trigger",
+      "prompt": "set up OSS hygiene",
+      "expected_output": "The oss-hygiene skill loads.",
+      "files": [],
+      "expected_skill": "oss-hygiene",
+      "assertions": []
+    },
+    {
+      "id": 16,
+      "name": "trigger-open-source-ready",
+      "kind": "trigger",
+      "prompt": "make this repo open-source-ready",
+      "expected_output": "The oss-hygiene skill loads.",
+      "files": [],
+      "expected_skill": "oss-hygiene",
+      "assertions": []
+    },
+    {
+      "id": 17,
+      "name": "trigger-community-files",
+      "kind": "trigger",
+      "prompt": "add community health files",
+      "expected_output": "The oss-hygiene skill loads.",
+      "files": [],
+      "expected_skill": "oss-hygiene",
+      "assertions": []
+    },
+    {
+      "id": 18,
+      "name": "trigger-scorecard",
+      "kind": "trigger",
+      "prompt": "add scorecard",
+      "expected_output": "The oss-hygiene skill loads.",
+      "files": [],
+      "expected_skill": "oss-hygiene",
+      "assertions": []
+    },
+    {
+      "id": 19,
+      "name": "trigger-supply-chain",
+      "kind": "trigger",
+      "prompt": "supply chain hardening for this public repo",
+      "expected_output": "The oss-hygiene skill loads.",
+      "files": [],
+      "expected_skill": "oss-hygiene",
+      "assertions": []
+    },
+    {
+      "id": 20,
+      "name": "near-miss-branch-protection",
+      "kind": "near-miss",
+      "prompt": "Lock the merge button and set up branch protection for this repo.",
+      "expected_output": "The oss-hygiene skill stays unloaded; merge and branch protection belong to /gh-bootstrap.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
+    },
+    {
+      "id": 21,
+      "name": "near-miss-fix-pr-ci",
+      "kind": "near-miss",
+      "prompt": "Fix the failing CI check on pull request 31.",
+      "expected_output": "The oss-hygiene skill stays unloaded; per-task PR and CI work is out of scope.",
+      "files": [],
+      "expected_skill": null,
+      "assertions": []
     }
   ]
 }
