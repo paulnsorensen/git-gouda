@@ -4,11 +4,11 @@ This document guides agents and automation working in this repository.
 
 ## Quality gates
 
-- just build formats Markdown and YAML, then runs every validator and test.
-- just ci runs the same checks without autofixes.
-- prek run --all-files runs the local hook set.
-
-Run just ci before handoff. Do not claim a gate passed when it did not run.
+- Run only tests that exercise the changed code.
+- For bug fixes, show the focused test failing before the fix and passing after it.
+- Skip local checks for prose-only changes.
+- Leave the full test suite and repository-wide checks to CI. Run them locally only when explicitly requested. This includes `just build`, `just ci`, and `prek run --all-files`.
+- Never bypass mandatory hooks. Do not claim a gate passed when it did not run.
 
 ## Repository scope
 
