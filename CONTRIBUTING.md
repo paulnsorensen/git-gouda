@@ -6,18 +6,14 @@ This repository ships repository-only agent skills. Keep changes focused on repo
 
     git clone https://github.com/paulnsorensen/git-gouda.git
     cd git-gouda
-    just build
 
-Install just >= 1.44 (stable `[script]` support) and the other tools listed in .github/actions/setup-gate/action.yml before running the gate.
+To run the full gate locally, install just >= 1.44 (stable `[script]` support) and the other tools listed in .github/actions/setup-gate/action.yml.
 
 ## Add or change a skill
 
 Skills live at skills/name/SKILL.md. Keep bundled assets, references, and evals beside the skill. Add the skill to the Skills table in README.md.
 
-Run these commands before opening a pull request:
-
-    just build
-    just ci
+Before you open a pull request, run only the checks that exercise your change. CI runs the full gate, `just ci`, on every pull request. You can also run it locally. `just build` runs the same checks and fixes formatting.
 
 Add positive, negative-scope, and safety-guardrail evals. Keep evals as data; the validator does not execute semantic agent evaluations.
 
