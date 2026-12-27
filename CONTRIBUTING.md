@@ -13,7 +13,7 @@ To run the full gate locally, install just >= 1.44 (stable `[script]` support) a
 
 Skills live at skills/name/SKILL.md. Keep bundled assets, references, and evals beside the skill. Add the skill to the Skills table in README.md.
 
-Before you open a pull request, run only the checks that exercise your change. CI runs the full gate, `just ci`, on every pull request. You can also run it locally. `just build` runs the same checks and fixes formatting.
+Before you open a pull request, run only the checks that exercise your change. CI runs the full gate, `just ci`, on every pull request. You can also run it locally. Use `just build` to fix formatting and validate the repository.
 
 Add positive, negative-scope, and safety-guardrail evals. Keep evals as data; the validator does not execute semantic agent evaluations.
 

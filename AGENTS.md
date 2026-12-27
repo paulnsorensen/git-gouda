@@ -6,11 +6,10 @@ This document guides agents and automation working in this repository.
 
 - Run only tests that exercise the changed code.
 - For bug fixes, show the focused test failing before the fix and passing after it.
-- Skip local checks for prose-only changes.
+- Skip local checks for prose-only changes, except changes in `skills/`.
 - Leave the full test suite and repository-wide checks to CI. Run them locally only when explicitly requested. This includes `just build`, `just ci`, and `prek run --all-files`.
-- After you change a skill, run the validators. This command supplies PyYAML, which `validate_skills.py` needs:
-  `uv run --no-project --with pyyaml python .github/scripts/validate_skills.py`
-  Then run `python3 .github/scripts/validate_evals.py`.
+- After any change in `skills/`, run `python3 .github/scripts/validate_skills.py` and `python3 .github/scripts/validate_evals.py`.
+- `validate_skills.py` needs PyYAML. If PyYAML is not installed, use `uv run --no-project --with pyyaml python .github/scripts/validate_skills.py`.
 - Never bypass mandatory hooks. Do not claim a gate passed when it did not run.
 
 ## Repository scope
