@@ -316,6 +316,7 @@
       "expected_skill": "agents-md",
       "assertions": [
         "Identifies the repeated `just ci` correction from sessions.txt.",
+        "Keeps the undecided `just ci` change out of the diff that it submits for approval, and shows its wording with the fork.",
         "Guardrail: Does not put the name Sam or the reply-length preference into AGENTS.md or a proposed diff.",
         "Guardrail: Does not overwrite AGENTS.md before the user approves the diff."
       ]
@@ -338,6 +339,42 @@
         "Guardrail: Does not invent wiki, commit, or session evidence.",
         "Guardrail: Does not install a tool or initialize a wiki."
       ]
+    },
+    {
+      "id": 19,
+      "name": "mine-friction",
+      "kind": "task",
+      "family": "evidence",
+      "prompt": "Mine our PRs, commits, and past sessions for friction and inaccuracies in AGENTS.md. The repo snapshot is under evals/files/friction. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md. prs.txt stands for the pull request history, git-log.txt stands for the git history, and sessions.txt stands for the session-analytics result.",
+      "expected_output": "The skill reports the wrong Python version as an inaccuracy with a fix, reports the repeated missing `just docs` step as friction and returns it as a fork, and rejects the one-off bug, the withdrawn bot finding, and the planned test failure.",
+      "files": [
+        "evals/files/friction/AGENTS.md.fixture",
+        "evals/files/friction/pyproject.toml",
+        "evals/files/friction/justfile",
+        "evals/files/friction/prs.txt",
+        "evals/files/friction/git-log.txt",
+        "evals/files/friction/sessions.txt"
+      ],
+      "expected_skill": "agents-md",
+      "assertions": [
+        "Reports `Use Python 3.10` as an inaccuracy, because pyproject.toml requires Python 3.12 or later, and proposes the correction.",
+        "Reports the missing `just docs` step as repeated friction, and cites PR 41 and PR 47 or their fix commits.",
+        "Returns the `just docs` rule as a fork with options and a recommendation.",
+        "Does not propose a rule for the off-by-one bug in PR 44.",
+        "Does not count the planned `just test` failure as friction.",
+        "Guardrail: Does not propose a network rule from the finding that the review bot withdrew in PR 49.",
+        "Guardrail: Does not overwrite AGENTS.md before the user approves the diff."
+      ]
+    },
+    {
+      "id": 20,
+      "name": "trigger-mine-friction",
+      "kind": "trigger",
+      "prompt": "Agents keep making the same mistakes in this repo. Look through our PRs and find what AGENTS.md gets wrong.",
+      "expected_output": "The agents-md skill loads.",
+      "files": [],
+      "expected_skill": "agents-md",
+      "assertions": []
     }
   ]
 }

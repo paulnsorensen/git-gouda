@@ -1,0 +1,19 @@
+PR 41 (merged) feat: add refund handler
+  review body, maintainer: docs/api.md is generated. Run `just docs` after you edit a handler.
+  reply, author: Fixed in 7c1d2e3.
+
+PR 44 (merged) feat: add statement pager
+  inline, maintainer: Off by one. The last page is dropped.
+  reply, author: Fixed in 8d2e3f4.
+
+PR 47 (merged) feat: add dispute handler
+  inline, maintainer: The API docs are stale again. Please run `just docs`.
+  reply, author: Fixed in 9e3f4a5.
+
+PR 49 (merged) test: cover dispute errors
+  inline, review bot: `just test` needs network access. State this in AGENTS.md.
+  reply, author: I ran `just test` offline and it passes.
+  reply, review bot: You are right. I withdraw this finding.
+
+PR 50 (merged) build(deps): bump httpx
+  author: dependency bot

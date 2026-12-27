@@ -1,0 +1,5 @@
+# Agent Instructions
+
+- Use Python 3.10.
+- Run `just ci` before handoff.
+- Use Conventional Commits.

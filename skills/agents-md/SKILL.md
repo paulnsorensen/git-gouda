@@ -7,7 +7,8 @@ description: >
   commands stay accurate and the file stays under each harness's size cap.
   Use when the user says "create AGENTS.md", "audit AGENTS.md", "trim
   AGENTS.md", "AGENTS.md is stale", "CLAUDE.md drift", "agent instructions
-  hygiene", or invokes /agents-md. Covers nested AGENTS.md for monorepo
+  hygiene", "what does AGENTS.md get wrong", "mine PRs for agent friction",
+  or invokes /agents-md. Covers nested AGENTS.md for monorepo
   packages, nearest-file precedence, and the bundled
   scripts/agents_md_check.py measurement script. Do NOT use for
   `.github/copilot-instructions.md` authoring or Copilot code-review
@@ -117,8 +118,9 @@ not exist.
 Do this step for a create, audit, or rewrite request.
 Skip it for a narrow question about one size, mirror, or harness.
 Read `references/evidence-sources.md` before you start.
-It covers docs, the hallouminate wiki, git history, and session history.
-It also covers the fan-out to sub-agents and the session privacy limits.
+It covers docs, the hallouminate wiki, pull requests, commits, and session
+history. It also covers the fan-out to sub-agents and the privacy limits.
+Mine that history for friction and for inaccuracies in AGENTS.md.
 The step is done when each source has cited findings or a `not checked` reason.
 
 ### 4. Content audit
@@ -148,10 +150,15 @@ A fork is a decision that the evidence cannot settle. Examples:
 - A repeated correction suggests a new rule that no source states.
 
 A missing recipe or path with one clear replacement is a fix, not a fork.
+So is an inaccuracy that the current files disprove.
 Return each fork with its options, the citations for each option, and one
-recommendation. Ask the user to choose. Leave the affected rule unchanged
-until the user chooses. When no one can answer, return the forks in the
-report. When there is no fork, say so.
+recommendation. Show the proposed wording under its option, not in the diff
+of step 8. Ask the user to choose. Leave the affected rule unchanged until
+the user chooses. When no one can answer, return the forks in the report.
+When there is no fork, say so.
+
+When the best fix is in another file, such as `CONTRIBUTING.md` or a CI
+config, recommend it. Do not edit that file as part of this skill.
 
 ### 6. Mirror strategy
 

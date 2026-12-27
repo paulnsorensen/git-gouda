@@ -1,0 +1,7 @@
+test:
+	echo test
+lint:
+	echo lint
+docs:
+	echo regenerate docs/api.md
+ci: lint test
