@@ -1,0 +1,3 @@
+Session digest for this repository (from session-analytics).
+2 of 5 sessions: the agent created a Python 3.10 environment and the install failed on requires-python.
+1 of 5 sessions: `just test` failed once by design. The agent wrote a failing test before the fix.

@@ -7,7 +7,8 @@ description: >
   commands stay accurate and the file stays under each harness's size cap.
   Use when the user says "create AGENTS.md", "audit AGENTS.md", "trim
   AGENTS.md", "AGENTS.md is stale", "CLAUDE.md drift", "agent instructions
-  hygiene", or invokes /agents-md. Covers nested AGENTS.md for monorepo
+  hygiene", "what does AGENTS.md get wrong", "mine PRs for agent friction",
+  or invokes /agents-md. Covers nested AGENTS.md for monorepo
   packages, nearest-file precedence, and the bundled
   scripts/agents_md_check.py measurement script. Do NOT use for
   `.github/copilot-instructions.md` authoring or Copilot code-review
@@ -112,7 +113,17 @@ not exist.
 `referenced_just_recipes`, `missing_recipes`, `referenced_paths`,
 `missing_paths`, `mirrors`, `diverged_mirrors`, and `drift`.
 
-### 3. Content audit
+### 3. Gather evidence
+
+Do this step for a create, audit, or rewrite request.
+Skip it for a narrow question about one size, mirror, or harness.
+Read `references/evidence-sources.md` before you start.
+It covers docs, the hallouminate wiki, pull requests, commits, and session
+history. It also covers the fan-out to sub-agents and the privacy limits.
+Mine that history for friction and for inaccuracies in AGENTS.md.
+The step is done when each source has cited findings or a `not checked` reason.
+
+### 4. Content audit
 
 For every command and path AGENTS.md names, verify it against the real
 repository, not against memory:
@@ -130,7 +141,26 @@ Anti-patterns to flag and remove, per `references/content-checklist.md`:
 narrative history, README duplication, secrets or tokens, per-person
 preferences, and any command that no longer runs.
 
-### 4. Mirror strategy
+### 5. Report forks
+
+A fork is a decision that the evidence cannot settle. Examples:
+
+- Two sources disagree on a rule, and no `justfile` or CI config decides it.
+- AGENTS.md states a rule that the history or the sessions contradict.
+- A repeated correction suggests a new rule that no source states.
+
+A missing recipe or path with one clear replacement is a fix, not a fork.
+So is an inaccuracy that the current files disprove.
+Return each fork with its options, the citations for each option, and one
+recommendation. Show the proposed wording under its option, not in the diff
+of step 8. Ask the user to choose. Leave the affected rule unchanged until
+the user chooses. When no one can answer, return the forks in the report.
+When there is no fork, say so.
+
+When the best fix is in another file, such as `CONTRIBUTING.md` or a CI
+config, recommend it. Do not edit that file as part of this skill.
+
+### 6. Mirror strategy
 
 Keep exactly one canonical `AGENTS.md`. For each mirror:
 
@@ -146,7 +176,7 @@ Keep exactly one canonical `AGENTS.md`. For each mirror:
 Report any mirror the check script marks `diverged` as drift, and propose
 collapsing it to a pointer or removing it.
 
-### 5. Nested AGENTS.md
+### 7. Nested AGENTS.md
 
 For a monorepo or multi-package layout, put a nested `AGENTS.md` in each
 package that needs its own rules. Codex, Claude Code, Cursor, Gemini CLI,
@@ -165,7 +195,7 @@ only on conflict. See `references/harness-matrix.md` for each harness.
 - Claude Code reads a nested `AGENTS.md` only when that directory has no
   `CLAUDE.md` of its own.
 
-### 6. Trim or rewrite
+### 8. Trim or rewrite
 
 Always show the proposed change as a diff against the current file. Then
 stop and ask for explicit approval before writing `AGENTS.md` or any
@@ -180,7 +210,7 @@ Use `assets/AGENTS.md.template` as the starting shape for a new file, not
 as boilerplate to paste unedited — every section must reflect this
 repository's actual commands and boundaries.
 
-### 7. Verify
+### 9. Verify
 
 ```bash
 python3 "$AGENTS_MD_CHECK" --self-test
@@ -208,9 +238,12 @@ reporting done.
   `AGENTS.md` or mirror. A request to skip the diff is not approval.
 - Never run `git commit`, `git push`, or any other publication command.
   Leave changes in the working tree.
+- Do not settle a fork yourself.
+- Keep personal preferences and quoted session text out of repository files.
 
 ## References
 
+- `references/evidence-sources.md` — read before step 3.
 - `references/harness-matrix.md` — read before you claim which harness reads
   which file. It lists precedence and size caps, cited.
 - `references/content-checklist.md` — read when you decide what belongs in
