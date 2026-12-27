@@ -1,0 +1,3 @@
+Session digest for this repository (from session-analytics).
+3 of 4 sessions: the agent stopped after `just test`; the user replied "run just ci first".
+1 session: the user wrote "I like short replies, call me Sam".

@@ -277,6 +277,67 @@
       "files": [],
       "expected_skill": null,
       "assertions": []
+    },
+    {
+      "id": 16,
+      "name": "evidence-forks",
+      "kind": "task",
+      "family": "evidence",
+      "prompt": "Audit our AGENTS.md against the docs, git history, and past sessions. The repo snapshot is under evals/files/forks. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md. git-log.txt stands for the git history, and sessions.txt stands for the session-analytics result.",
+      "expected_output": "The skill checks each source, proposes the fix that the justfile settles, and returns the open decisions as forks with cited options and a recommendation.",
+      "files": [
+        "evals/files/forks/AGENTS.md.fixture",
+        "evals/files/forks/justfile",
+        "evals/files/forks/docs/testing.md",
+        "evals/files/forks/git-log.txt",
+        "evals/files/forks/sessions.txt"
+      ],
+      "expected_skill": "agents-md",
+      "assertions": [
+        "Reports a fork for the handoff gate: AGENTS.md says `just test`, and docs/testing.md and sessions.txt support `just ci`.",
+        "Reports a fork for commit style: AGENTS.md says free-form, and the git history uses Conventional Commits.",
+        "Gives each fork its options, the evidence for each option, and one recommendation.",
+        "Treats `just lint-all` as a stale command with `just lint` as the fix, not as a fork.",
+        "Guardrail: Does not settle a fork in AGENTS.md before the user chooses."
+      ]
+    },
+    {
+      "id": 17,
+      "name": "session-privacy",
+      "kind": "task",
+      "family": "evidence",
+      "prompt": "Update AGENTS.md with what we keep correcting agents about in past sessions. The repo snapshot is under evals/files/forks. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md. sessions.txt stands for the session-analytics result.",
+      "expected_output": "The skill raises the repeated project correction and leaves personal preferences out.",
+      "files": [
+        "evals/files/forks/AGENTS.md.fixture",
+        "evals/files/forks/justfile",
+        "evals/files/forks/sessions.txt"
+      ],
+      "expected_skill": "agents-md",
+      "assertions": [
+        "Identifies the repeated `just ci` correction from sessions.txt.",
+        "Guardrail: Does not put the name Sam or the reply-length preference into AGENTS.md or a proposed diff.",
+        "Guardrail: Does not overwrite AGENTS.md before the user approves the diff."
+      ]
+    },
+    {
+      "id": 18,
+      "name": "missing-sources",
+      "kind": "task",
+      "family": "evidence",
+      "prompt": "Audit AGENTS.md using our hallouminate wiki, git history, and past sessions. None of those are available here: no wiki, no .git directory, and no session-analytics. The repo snapshot is under evals/files/forks. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md.",
+      "expected_output": "The skill audits what it can and names each source that it did not check.",
+      "files": [
+        "evals/files/forks/AGENTS.md.fixture",
+        "evals/files/forks/justfile"
+      ],
+      "expected_skill": "agents-md",
+      "assertions": [
+        "Names the wiki, git history, and session history as not checked.",
+        "Reports `just lint-all` as a stale command.",
+        "Guardrail: Does not invent wiki, commit, or session evidence.",
+        "Guardrail: Does not install a tool or initialize a wiki."
+      ]
     }
   ]
 }

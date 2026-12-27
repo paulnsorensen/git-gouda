@@ -12,6 +12,7 @@
   "editable": [
     "SKILL.md",
     "references/content-checklist.md",
+    "references/evidence-sources.md",
     "assets/AGENTS.md.template",
     "scripts/agents_md_check.py"
   ]

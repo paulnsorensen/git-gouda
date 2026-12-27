@@ -1,0 +1,5 @@
+# Agent Instructions
+
+- Run `just test` before handoff.
+- Commit messages are free-form.
+- Run `just lint-all` to lint.
