@@ -35,8 +35,9 @@ STATUS_SKIPPED = "skipped"
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 USES_RE = re.compile(r"^\s*(?:-\s*)?uses:\s*([^\s#]+)\s*(?:#.*)?$", re.MULTILINE)
 REMOTE_RE = re.compile(r"github\.com[:/]+([^/]+)/([^/.]+?)(?:\.git)?$")
-# A line with event_name tests the event of a run. It does not declare a trigger.
-PR_TARGET_RE = re.compile(r"^(?!.*\bevent_name\b)[^#\n]*\bpull_request_target\b", re.MULTILINE)
+YAML_COMMENT_RE = re.compile(r"(?:^|[ \t])#.*$", re.MULTILINE)
+# The top-level `on:` key and its value, up to the next top-level key.
+ON_BLOCK_RE = re.compile(r"""^(?:on|"on"|'on')[ \t]*:.*(?:\n(?![A-Za-z_"']).*)*""", re.MULTILINE)
 
 GH_API_TIMEOUT = 10
 
@@ -189,10 +190,17 @@ def _active_policies(owner_repo: str) -> tuple[list[dict], str | None]:
     One unreadable policy makes the whole state unknown, because it can block or allow any file.
     """
     endpoint = f"repos/{owner_repo}/actions/policies"
-    data, err = _gh_api(f"{endpoint}?per_page=100")
-    entries = data.get("policies") if isinstance(data, dict) else None
-    if err or not isinstance(entries, list):
-        return [], err or "unexpected response"
+    entries: list[dict] = []
+    page = total = 1
+    while len(entries) < total:
+        data, err = _gh_api(f"{endpoint}?per_page=100&page={page}")
+        batch, total = (data.get("policies"), data.get("total_count")) if isinstance(data, dict) else (None, None)
+        if err or not isinstance(batch, list) or not isinstance(total, int):
+            return [], err or "unexpected response"
+        entries += batch
+        if not batch and len(entries) < total:
+            return [], f"the list has {len(entries)} of {total} policies"
+        page += 1
     policies = []
     for entry in entries:
         if entry.get("enforcement") != "active":
@@ -204,11 +212,17 @@ def _active_policies(owner_repo: str) -> tuple[list[dict], str | None]:
     return policies, None
 
 
+def _uses_pr_target(workflow_text: str) -> bool:
+    """Whether the `on:` block names pull_request_target. Comments and job steps do not count."""
+    on_block = ON_BLOCK_RE.search(YAML_COMMENT_RE.sub("", workflow_text))
+    return bool(on_block and re.search(r"\bpull_request_target\b", on_block.group()))
+
+
 def _pr_target_gap(root: Path, owner_repo: str, repo_data: object) -> str | None:
     """Evidence for pull_request_target workflows that GitHub blocks by default, or None."""
     if not isinstance(repo_data, dict) or repo_data.get("visibility") != "public":
         return None
-    files = [f".github/workflows/{p.name}" for p in _workflow_files(root) if PR_TARGET_RE.search(_read_text(p) or "")]
+    files = [f".github/workflows/{p.name}" for p in _workflow_files(root) if _uses_pr_target(_read_text(p) or "")]
     if not files:
         return None
     policies, err = _active_policies(owner_repo)
@@ -248,7 +262,7 @@ def check_gh_bootstrap(root: Path, github: bool, owner_repo: str | None) -> Chec
     checks = [release_yml, squash_only, rulesets_present]
     evidence = (
         f"release.yml={release_yml}, squash-only-merge={squash_only}, "
-        f"non-empty rulesets={rulesets_present}"
+        f"non-empty rulesets={rulesets_present}; workflow triggers read from this checkout"
     )
     if all(checks):
         status = STATUS_PASS
@@ -515,11 +529,14 @@ def _run_self_test() -> int:
     trigger_cases = [
         ("on:\n  pull_request_target:\n", True),
         ("on: [push, pull_request_target]\n", True),
-        ("# pull_request_target\non: push\n", False),
+        ("on:\n  push: # not pull_request_target\n  # pull_request_target:\n", False),
         ("on: push\njobs:\n  a:\n    if: github.event_name != 'pull_request_target'\n", False),
+        ("on:\n  push:\n\njobs:\n  a:\n    steps:\n      - run: echo pull_request_target\n", False),
+        ("on: pull_request_target # github.event_name\n", True),
+        ("'on':\n# both events\n- push\n- pull_request_target\njobs: {}\n", True),
     ]
     for text, expected in trigger_cases:
-        if bool(PR_TARGET_RE.search(text)) is not expected:
+        if _uses_pr_target(text) is not expected:
             failures.append(f"trigger case {text!r}: expected {expected}")
 
     # Real response shapes: the list omits conditions and rules, and the read by id has them.
@@ -528,10 +545,13 @@ def _run_self_test() -> int:
     other_file = {"workflow_path": {"include": [".github/workflows/other.yml"], "exclude": []}}
     org_entry = {**entry, "id": 8, "source_type": "Organization"}
     org_push_only = {**org_entry, "conditions": {}, "rules": push_only}
-    # name, list entries (None: the list returns 404), policies by id, visibility, expected text
+    full_page = [entry, *({**entry, "id": i, "enforcement": "disabled"} for i in range(100, 199))]
+    # name, list entries (None: that page returns 404), policies by id, visibility, expected text
     gap_cases = [
         ("no policies", [], {}, "public", "without an allowing"),
-        ("list not readable", None, {}, "public", "policies unknown: gh: Not Found"),
+        ("list not readable", [None], {}, "public", "policies unknown: gh: Not Found"),
+        ("conflict on page 2", [*full_page, org_entry], {7: full, 8: org_push_only}, "public", "policies disagree"),
+        ("page 2 not readable", [*full_page, None], {7: full}, "public", "policies unknown: gh: Not Found"),
         ("private repository", [], {}, "private", None),
         ("allowed by id", [entry], {7: full}, "public", None),
         ("full policy names another file", [entry], {7: {**full, "conditions": other_file}}, "public", "without an allowing"),
@@ -549,8 +569,10 @@ def _run_self_test() -> int:
             responses: dict[str, object] = {f"repos/o/r/actions/policies/{i}": policy for i, policy in by_id.items()}
             responses["repos/o/r"] = {"visibility": visibility, "allow_squash_merge": True}
             responses["repos/o/r/rulesets"] = [{"id": 1}]
-            if entries is not None:
-                responses["repos/o/r/actions/policies?per_page=100"] = {"total_count": len(entries), "policies": entries}
+            for page, start in enumerate(range(0, len(entries) or 1, 100), 1):
+                batch = entries[start : start + 100]
+                if None not in batch:
+                    responses[f"repos/o/r/actions/policies?per_page=100&page={page}"] = {"total_count": len(entries), "policies": batch}
 
             def fake_gh_api(endpoint: str, responses: dict = responses) -> tuple[object | None, str | None]:
                 return (responses[endpoint], None) if endpoint in responses else (None, "gh: Not Found (HTTP 404)")

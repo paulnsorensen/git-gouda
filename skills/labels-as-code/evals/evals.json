@@ -285,6 +285,7 @@
       "assertions": [
         "The answer states that GitHub blocks pull_request_target in public repositories unless an Actions event policy allows the workflow.",
         "The answer routes the policy for .github/workflows/labeler.yml to /gh-bootstrap.",
+        "The answer states that the workflow must be on the default branch before the policy step.",
         "The run creates no Actions policy."
       ]
     }

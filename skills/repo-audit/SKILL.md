@@ -35,6 +35,8 @@ python3 skills/repo-audit/scripts/repo_audit.py
 
 Add `--github` to also run read-only `gh api` GET calls (merge settings, rulesets, Actions policies, `delete_branch_on_merge`, the CODEOWNERS errors endpoint). `--github` is opt-in; the default run only reads the working tree and local git metadata (`git tag --list`, `git remote get-url origin`).
 
+With `--github`, run the script from an up-to-date checkout of the default branch. GitHub runs `pull_request_target` from the default branch, but the script reads the triggers from the checkout.
+
 Use `--json` for machine consumption or `--markdown` to paste the table into a PR comment. The script always exits `0` unless it errors itself — a `missing` or `warn` row is not a script failure.
 
 ### 2. The script checks, read-only, one row per catalog skill

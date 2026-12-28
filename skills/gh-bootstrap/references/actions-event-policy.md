@@ -66,7 +66,7 @@ Name each file that passed. Never use `~ALL`, an empty `include` list, a glob, o
 ```bash
 WORK="$(mktemp -d)" # Keep this path for step 4.
 FILES='[".github/workflows/pr-auto-label.yml"]'
-EVENTS='["pull_request_target"]'
+EVENTS='["pull_request_target", "workflow_dispatch"]' # All events of the file.
 jq -n --argjson files "$FILES" --argjson events "$EVENTS" '{
   name: "allow pull_request_target for metadata-only workflows",
   enforcement: "active",
@@ -77,7 +77,7 @@ jq -n --argjson files "$FILES" --argjson events "$EVENTS" '{
 
 Use `active` or `disabled` for `enforcement`. The value `evaluate` needs GitHub Enterprise.[^rest]
 
-This payload shape passed a live check on 2026-12-28: the `POST` returned success, and the next `pull_request_target` run of the named file passed and added its label.[^live]
+This payload shape passed a live check on 2026-12-28 with `pull_request_target` as its only event: the `POST` returned success, and the next `pull_request_target` run of the named file passed and added its label.[^live]
 
 ## 4. Ask, then apply
 
@@ -88,11 +88,22 @@ Decide from the full policies that you read by id in step 1, not from the list. 
 | Existing policies | Action |
 |---|---|
 | An active organization or enterprise policy omits the event | Do not try to work around it. Send the user to the owner of that policy |
-| An active repository policy with a broad target omits the event | Do not add the event to it, because that also allows unchecked files. Report the policy. The user can exclude the file from it and then add a policy that names the file |
+| An active repository policy with a broad target omits the event | Do not add the event to it, because that also allows unchecked files. Report the policy. Offer to [move the file out of it](#move-a-file-out-of-a-broad-policy) |
 | An active repository policy names the file but omits the event | If all its files passed step 2, show a diff and ask before a `PUT`. Otherwise, report the files that failed and let the user decide |
-| Every active policy that targets the file allows the event | No change. Look for a different cause. If the target is broad, also report each unsafe file that it allows |
-| Only a `disabled` or `evaluate` policy targets the file | Report it. Ask whether to activate it or to create a new policy |
+| At least one active policy targets the file, and all of them allow the event | No policy change. An earlier run may have stopped before the verification, so do step 5 first. Look for a different cause only if a run that is newer than the policy is blocked. If the target is broad, also report each unsafe file that it allows |
+| Only a `disabled` or `evaluate` policy targets the file | Report it. Offer to activate it only if it names its files, all of them passed step 2, and it allows all their events. Otherwise, offer only a new policy |
 | No policy targets the file | `POST` a new policy after confirmation |
+
+### Write only what the user approved
+
+A policy applies to a path, not to the version of the file that you checked. The file or the policies can change while you wait for the confirmation. Immediately before each write, read the policies again as in step 1, and check that the default branch did not move:
+
+```bash
+[ "$(gh api "repos/$REPO/commits/HEAD" --jq '.sha')" = "$(git rev-parse HEAD)" ] ||
+  { echo "stop: the checkout is not the current default branch" >&2; exit 1; }
+```
+
+If the default branch moved, update the checkout and repeat step 2. If a checked file, a local action that it calls, or a policy changed, show the new state and ask again.
 
 Create, only after the user confirms the payload:
 
@@ -113,11 +124,24 @@ jq '(.rules[] | select(.type == "restrict_action_events") | .parameters.allowed_
 diff <(jq -S . "$WORK/existing-policy.json") <(jq -S . "$WORK/updated-policy.json")
 ```
 
-Show the diff and stop. Only after the user confirms it, apply it:
+Show the diff and stop. Only after the user confirms it, apply it. The `PUT` replaces the policy, so this block writes only if the policy is still the one in the diff:
 
 ```bash
-gh api -X PUT "repos/$REPO/actions/policies/$POLICY_ID" --input "$WORK/updated-policy.json"
+gh api "repos/$REPO/actions/policies/$POLICY_ID" \
+  --jq '{name, enforcement, conditions, rules} | with_entries(select(.value != null))' |
+  diff "$WORK/existing-policy.json" - &&
+  gh api -X PUT "repos/$REPO/actions/policies/$POLICY_ID" --input "$WORK/updated-policy.json"
 ```
+
+### Move a file out of a broad policy
+
+An `exclude` entry removes all the rules of the broad policy for that file, not only the event rule. The other rule types are `restrict_actions_actors` and `require_lockfile`.[^rest]
+
+1. Tell the user which other rules the broad policy has.
+2. Render the new policy for the file as in step 3, and copy those other rules into it without a change. If the user does not want a rule, name the protection that the file loses.
+3. Show the new policy and the `exclude` diff together, and ask one time for both writes.
+4. Create the new policy first. Then add the file to `exclude` with a `PUT`. If the second write does not occur, the broad policy still covers the file, so no protection is lost, but the run can stay blocked.
+5. Read both policies back, and compare the other rules.
 
 Never delete or disable an existing policy without a separate confirmation. The same settings are in the web interface under Settings > Actions > Policies.[^howto]
 
