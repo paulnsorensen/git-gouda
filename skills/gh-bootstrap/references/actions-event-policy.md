@@ -55,7 +55,7 @@ Check each file before you propose to allow it. Also read each local composite a
 | 2 or 3 | Report the line and do not allow the file. Recommend that the user removes the trigger or corrects the file |
 | 4 | Propose the smaller `permissions:` block first. Allow the file after that change is on the default branch |
 
-Do not allow a file on the promise of a later fix. Do not tell the user that the default block protects a file that you left out: see [What the docs do not say](#what-the-docs-do-not-say).
+Do not allow a file on the promise of a later fix. Do not tell the user that the default block protects a file that you left out. Report its blocking state as unverified: see [What the docs do not say](#what-the-docs-do-not-say).
 
 ## 3. Render the policy
 
