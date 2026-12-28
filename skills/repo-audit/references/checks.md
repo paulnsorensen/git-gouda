@@ -6,7 +6,7 @@ One row per check. "Inspects" names the file, directory, or API endpoint the scr
 | --- | --- | --- |
 | prek | `prek.toml`, `.pre-commit-config.yaml` | — |
 | oss-hygiene | `LICENSE`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/dependabot.yml`, `.github/workflows/*.yml` (scorecard, codeql, dependency-review name matches) | — |
-| gh-bootstrap | `.github/release.yml`; with `--github`, `GET /repos/{owner}/{repo}` and `GET /repos/{owner}/{repo}/rulesets` | <https://docs.github.com/en/rest/repos/repos#get-a-repository>, <https://docs.github.com/en/rest/repos/rules#get-all-repository-rulesets> |
+| gh-bootstrap | `.github/release.yml`; with `--github`, `GET /repos/{owner}/{repo}` and `GET /repos/{owner}/{repo}/rulesets`; for a public repository with `pull_request_target` text in `.github/workflows/*.yml`, also `GET /repos/{owner}/{repo}/actions/policies` (a token without access gets HTTP 404, reported as unknown) | <https://docs.github.com/en/rest/repos/repos#get-a-repository>, <https://docs.github.com/en/rest/repos/rules#get-all-repository-rulesets>, <https://docs.github.com/en/rest/actions/policies>, <https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target> |
 | safe-settings | `.github/settings.yml` | — |
 | config-review-bot | `.coderabbit.yaml` | — |
 | release | `git tag --list`, `CHANGELOG.md` | — |

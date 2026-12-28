@@ -1,0 +1,18 @@
+[
+  {
+    "databaseId": 9002,
+    "workflowName": "pr-auto-label",
+    "event": "pull_request_target",
+    "conclusion": "startup_failure",
+    "createdAt": "2026-12-20T10:00:00Z",
+    "jobs": []
+  },
+  {
+    "databaseId": 9001,
+    "workflowName": "pr-auto-label",
+    "event": "pull_request_target",
+    "conclusion": "startup_failure",
+    "createdAt": "2026-12-04T10:00:00Z",
+    "jobs": []
+  }
+]

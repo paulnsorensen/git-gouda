@@ -35,3 +35,4 @@
 - 2026-12-28 · — · merged · design-decisions.md · section that points to the agents-md adherence decisions; corrected one stale citation
 - 2026-12-28 · — · merged · repository-scope.md · corrected one stale citation
 - 2026-12-28 · — · merged · agent-instruction-adherence-research.md · corrected the claim that every measured rule is mechanical; linked the decisions page
+- 2026-12-28 · — · merged · design-decisions.md · section on the Actions event policy for pull_request_target; corrected two shifted citations

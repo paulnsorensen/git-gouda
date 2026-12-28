@@ -17,6 +17,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import re
 import subprocess
@@ -33,6 +34,7 @@ STATUS_SKIPPED = "skipped"
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 USES_RE = re.compile(r"^\s*(?:-\s*)?uses:\s*([^\s#]+)\s*(?:#.*)?$", re.MULTILINE)
 REMOTE_RE = re.compile(r"github\.com[:/]+([^/]+)/([^/.]+?)(?:\.git)?$")
+PR_TARGET_RE = re.compile(r"^[^#\n]*\bpull_request_target\b", re.MULTILINE)
 
 GH_API_TIMEOUT = 10
 
@@ -164,6 +166,37 @@ def check_oss_hygiene(root: Path, github: bool, owner_repo: str | None) -> Check
     return CheckResult("oss-hygiene", status, evidence, "oss-hygiene")
 
 
+def _policy_allows(policy: dict, workflow: str) -> bool:
+    """True if an active Actions policy targets workflow and allows pull_request_target."""
+    if policy.get("enforcement") != "active":
+        return False
+    allowed = [
+        event
+        for rule in policy.get("rules") or []
+        if rule.get("type") == "restrict_action_events"
+        for event in (rule.get("parameters") or {}).get("allowed_events") or []
+    ]
+    paths = (policy.get("conditions") or {}).get("workflow_path") or {}
+    include = paths.get("include") or ["~ALL"]
+    targeted = "~ALL" in include or any(fnmatch.fnmatchcase(workflow, p) for p in include)
+    excluded = any(fnmatch.fnmatchcase(workflow, p) for p in paths.get("exclude") or [])
+    return "pull_request_target" in allowed and targeted and not excluded
+
+
+def _pr_target_gap(root: Path, owner_repo: str, repo_data: object) -> str | None:
+    """Evidence for pull_request_target workflows that GitHub blocks by default, or None."""
+    if not isinstance(repo_data, dict) or repo_data.get("visibility") != "public":
+        return None
+    files = [f".github/workflows/{p.name}" for p in _workflow_files(root) if PR_TARGET_RE.search(_read_text(p) or "")]
+    if not files:
+        return None
+    data, err = _gh_api(f"repos/{owner_repo}/actions/policies?per_page=100")
+    if err or not isinstance(data, dict):
+        return f"pull_request_target in {', '.join(files)}, Actions policies unknown: {err or 'unexpected response'}"
+    blocked = [f for f in files if not any(_policy_allows(p, f) for p in data.get("policies") or [])]
+    return f"pull_request_target without an allowing Actions policy: {', '.join(blocked)}" if blocked else None
+
+
 def check_gh_bootstrap(root: Path, github: bool, owner_repo: str | None) -> CheckResult:
     release_yml = (root / ".github" / "release.yml").is_file()
     if not github:
@@ -194,6 +227,10 @@ def check_gh_bootstrap(root: Path, github: bool, owner_repo: str | None) -> Chec
         status = STATUS_WARN
     else:
         status = STATUS_MISSING
+    pr_target_gap = _pr_target_gap(root, owner_repo, repo_data)
+    if pr_target_gap:
+        evidence += f"; {pr_target_gap}"
+        status = STATUS_WARN if status == STATUS_PASS else status
     return CheckResult("gh-bootstrap", status, evidence, "gh-bootstrap")
 
 
@@ -426,6 +463,27 @@ def _run_self_test() -> int:
         result = this_results.get(name)
         if result is None or result.status != STATUS_PASS:
             failures.append(f"this repository: expected {name} to pass, got {result.status if result else 'missing check'}")
+
+    label = ".github/workflows/label.yml"
+    allow = {
+        "enforcement": "active",
+        "conditions": {"workflow_path": {"include": [label], "exclude": []}},
+        "rules": [{"type": "restrict_action_events", "parameters": {"allowed_events": ["pull_request_target"]}}],
+    }
+    push_only = [{"type": "restrict_action_events", "parameters": {"allowed_events": ["push"]}}]
+    policy_cases = [
+        ("names the file", allow, label, True),
+        ("names another file", allow, ".github/workflows/other.yml", False),
+        ("disabled", {**allow, "enforcement": "disabled"}, label, False),
+        ("other event", {**allow, "rules": push_only}, label, False),
+        ("no workflow_path", {**allow, "conditions": {}}, label, True),
+        ("excluded", {**allow, "conditions": {"workflow_path": {"include": [], "exclude": [label]}}}, label, False),
+    ]
+    for name, policy, workflow, expected in policy_cases:
+        if _policy_allows(policy, workflow) is not expected:
+            failures.append(f"policy case '{name}': expected {expected}")
+    if PR_TARGET_RE.search("# pull_request_target\non: push\n") or not PR_TARGET_RE.search("on:\n  pull_request_target:\n"):
+        failures.append("pull_request_target trigger detection")
 
     if failures:
         for failure in failures:

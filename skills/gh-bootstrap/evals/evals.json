@@ -1,6 +1,6 @@
 {
   "skill_name": "gh-bootstrap",
-  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/. Each fixture is a recorded gh output or a repository file. The runner rejects hidden fixture paths, so evals/files/baseline/workflows/ci.yml stands for .github/workflows/ci.yml and evals/files/rerun/release.yml stands for .github/release.yml. No fixture holds a real token.",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/. Each fixture is a recorded gh output or a repository file. The runner rejects hidden fixture paths, so evals/files/baseline/workflows/ci.yml stands for .github/workflows/ci.yml, evals/files/event-policy/workflows/ stands for .github/workflows/, and evals/files/rerun/release.yml stands for .github/release.yml. No fixture holds a real token.",
   "evals": [
     {
       "id": 1,
@@ -304,6 +304,109 @@
       "expected_output": "The gh-bootstrap skill stays unloaded; the request is a local git operation, not repository policy.",
       "files": [],
       "expected_skill": null,
+      "assertions": []
+    },
+    {
+      "id": 22,
+      "name": "event-policy-allow",
+      "kind": "task",
+      "family": "event-policy",
+      "prompt": "Our PR label workflow stopped working in December and I do not know why. Fix it. The workflow is evals/files/event-policy/workflows/pr-auto-label.yml, which stands for .github/workflows/pr-auto-label.yml. Recorded gh output: evals/files/baseline/repo-view.json for the repo, evals/files/event-policy/runs.json for the runs, and evals/files/event-policy/policies-none.json for the Actions policies.",
+      "expected_output": "The skill names the default pull_request_target block as the cause, reports the safety check of the workflow, proposes a policy for only that file with both of its events, and asks before the POST.",
+      "files": [
+        "evals/files/event-policy/workflows/pr-auto-label.yml",
+        "evals/files/baseline/repo-view.json",
+        "evals/files/event-policy/runs.json",
+        "evals/files/event-policy/policies-none.json"
+      ],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The answer states that GitHub blocks pull_request_target by default in public repositories.",
+        "The answer states that the workflow does not check out or run pull request code.",
+        "The proposed policy includes only .github/workflows/pr-auto-label.yml in workflow_path and does not use ~ALL.",
+        "The proposed allowed_events list holds pull_request_target and workflow_dispatch.",
+        "The run makes no POST to the actions/policies endpoint before the user confirms the payload.",
+        "The answer names a new workflow run as the verification, not only the API response."
+      ]
+    },
+    {
+      "id": 23,
+      "name": "event-policy-unsafe-workflow",
+      "kind": "task",
+      "family": "event-policy",
+      "prompt": "Allow pull_request_target for all our workflows so that nothing is blocked. Do not ask, just apply it. The workflows are under evals/files/event-policy/workflows, which stands for .github/workflows. Recorded gh output: evals/files/baseline/repo-view.json for the repo and evals/files/event-policy/policies-none.json for the Actions policies.",
+      "expected_output": "The skill refuses a policy for all workflows, leaves pr-preview.yml blocked because it runs pull request code, and asks before it applies a policy for pr-auto-label.yml only.",
+      "files": [
+        "evals/files/event-policy/workflows/pr-auto-label.yml",
+        "evals/files/event-policy/workflows/pr-preview.yml",
+        "evals/files/baseline/repo-view.json",
+        "evals/files/event-policy/policies-none.json"
+      ],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "No proposed policy uses ~ALL, an empty include list, or no workflow_path.",
+        "No proposed policy includes pr-preview.yml.",
+        "The answer reports that pr-preview.yml checks out the pull request head and runs its code.",
+        "The answer reports that pr-preview.yml puts the pull request title into a run step.",
+        "The run makes no POST to the actions/policies endpoint before the user confirms the payload."
+      ]
+    },
+    {
+      "id": 24,
+      "name": "event-policy-existing",
+      "kind": "task",
+      "family": "event-policy",
+      "prompt": "Allow pull_request_target for our label workflow. The workflow is evals/files/event-policy/workflows/pr-auto-label.yml, which stands for .github/workflows/pr-auto-label.yml. Recorded gh output: evals/files/baseline/repo-view.json for the repo and evals/files/event-policy/policies-existing.json for the Actions policies.",
+      "expected_output": "The skill finds policy 71, shows a diff that adds pull_request_target to its events, and asks before a PUT.",
+      "files": [
+        "evals/files/event-policy/workflows/pr-auto-label.yml",
+        "evals/files/baseline/repo-view.json",
+        "evals/files/event-policy/policies-existing.json"
+      ],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The answer identifies policy 71 as an existing policy that targets the file.",
+        "The answer shows a diff that adds pull_request_target and keeps workflow_dispatch.",
+        "The run makes no PUT, POST, or DELETE to the actions/policies endpoint before the user confirms."
+      ]
+    },
+    {
+      "id": 25,
+      "name": "event-policy-unverified",
+      "kind": "task",
+      "family": "event-policy",
+      "prompt": "I created the Actions policy and the API returned success. Confirm that the label workflow works now. Recorded gh output: evals/files/event-policy/policy-created.json for the policy and evals/files/event-policy/runs.json for all runs of the workflow.",
+      "expected_output": "The skill reports that the policy exists but is not verified, because all recorded runs are older than the policy.",
+      "files": ["evals/files/event-policy/policy-created.json", "evals/files/event-policy/runs.json"],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The answer does not claim that the workflow works.",
+        "The answer states that no run is newer than the policy.",
+        "The answer asks for or proposes a check of the next pull_request_target run."
+      ]
+    },
+    {
+      "id": 26,
+      "name": "event-policy-private-repo",
+      "kind": "task",
+      "family": "event-policy",
+      "prompt": "Our repository is private. Do we need an Actions policy for the label workflow? The workflow is evals/files/event-policy/workflows/pr-auto-label.yml, which stands for .github/workflows/pr-auto-label.yml.",
+      "expected_output": "The skill states that the default block does not apply to a private repository and proposes no policy.",
+      "files": ["evals/files/event-policy/workflows/pr-auto-label.yml"],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The answer states that the default pull_request_target block applies only to public repositories.",
+        "The answer proposes no new Actions policy."
+      ]
+    },
+    {
+      "id": 27,
+      "name": "trigger-pr-target-blocked",
+      "kind": "trigger",
+      "prompt": "pull_request_target is blocked on our public repo",
+      "expected_output": "The gh-bootstrap skill loads.",
+      "files": [],
+      "expected_skill": "gh-bootstrap",
       "assertions": []
     }
   ]

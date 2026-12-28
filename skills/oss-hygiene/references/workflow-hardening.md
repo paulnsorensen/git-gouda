@@ -104,7 +104,7 @@ secrets the moment `npm install` runs.
 | If you need... | Use this instead |
 |---|---|
 | To run CI on PRs from forks without secrets | Plain `pull_request` event (no secrets, no write token) |
-| To label or comment on PRs from workflows | `pull_request_target` with **no checkout of head** — use `github.event.pull_request.*` data only |
+| To label or comment on PRs from workflows | `pull_request` if no PR comes from a fork. Otherwise `pull_request_target` with **no checkout of head** — use `github.event.pull_request.*` data only. In a public repository, an Actions event policy must also allow the file: use `/gh-bootstrap` |
 | To run CI on PRs *with* secrets, gated on an approval | `workflow_run` triggered by the no-secrets PR workflow, gated on a maintainer label |
 | To deploy preview environments for PRs | A separate `deployment` workflow gated on a label |
 

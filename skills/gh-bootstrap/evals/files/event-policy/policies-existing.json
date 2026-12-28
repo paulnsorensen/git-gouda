@@ -1,0 +1,22 @@
+{
+  "total_count": 1,
+  "policies": [
+    {
+      "id": 71,
+      "name": "label workflow events",
+      "target": "actions",
+      "source_type": "Repository",
+      "source": "example-user/widget",
+      "enforcement": "active",
+      "conditions": {
+        "workflow_path": { "include": [".github/workflows/pr-auto-label.yml"], "exclude": [] }
+      },
+      "rules": [
+        {
+          "type": "restrict_action_events",
+          "parameters": { "allowed_events": ["workflow_dispatch"] }
+        }
+      ]
+    }
+  ]
+}

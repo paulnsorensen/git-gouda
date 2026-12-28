@@ -33,7 +33,7 @@ A read-only survey of a repository against every other catalog skill's setup che
 python3 skills/repo-audit/scripts/repo_audit.py
 ```
 
-Add `--github` to also run read-only `gh api` GET calls (merge settings, rulesets, `delete_branch_on_merge`, the CODEOWNERS errors endpoint). `--github` is opt-in; the default run only reads the working tree and local git metadata (`git tag --list`, `git remote get-url origin`).
+Add `--github` to also run read-only `gh api` GET calls (merge settings, rulesets, Actions policies, `delete_branch_on_merge`, the CODEOWNERS errors endpoint). `--github` is opt-in; the default run only reads the working tree and local git metadata (`git tag --list`, `git remote get-url origin`).
 
 Use `--json` for machine consumption or `--markdown` to paste the table into a PR comment. The script always exits `0` unless it errors itself — a `missing` or `warn` row is not a script failure.
 
@@ -43,7 +43,7 @@ Use `--json` for machine consumption or `--markdown` to paste the table into a P
 | --- | --- | --- |
 | prek | `prek.toml` or `.pre-commit-config.yaml` | `prek` |
 | oss-hygiene | `LICENSE`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE`, `PULL_REQUEST_TEMPLATE`, `.github/dependabot.yml`, plus scorecard/codeql/dependency-review workflow presence | `oss-hygiene` |
-| gh-bootstrap | `.github/release.yml`; with `--github` also merge settings and non-empty rulesets | `gh-bootstrap` |
+| gh-bootstrap | `.github/release.yml`; with `--github` also merge settings, non-empty rulesets, and `pull_request_target` workflows in a public repository that no Actions policy allows | `gh-bootstrap` |
 | safe-settings | `.github/settings.yml` (informational) | `safe-settings` |
 | config-review-bot | `.coderabbit.yaml` | `config-review-bot` |
 | release | `git tag --list` and `CHANGELOG.md` | `release` |

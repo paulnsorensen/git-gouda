@@ -13,7 +13,7 @@ See [PROVENANCE.md](PROVENANCE.md) for import sources and intentional adaptation
 | --- | --- |
 | [prek](skills/prek/SKILL.md) | Configure prek hooks for a repository. |
 | [oss-hygiene](skills/oss-hygiene/SKILL.md) | Add community health and supply-chain hygiene files. |
-| [gh-bootstrap](skills/gh-bootstrap/SKILL.md) | Configure merge defaults, rulesets, release notes, and optional release automation. |
+| [gh-bootstrap](skills/gh-bootstrap/SKILL.md) | Configure merge defaults, rulesets, release notes, Actions event policy, and optional release automation. |
 | [safe-settings](skills/safe-settings/SKILL.md) | Scaffold shared GitHub settings-as-code with safe-settings. |
 | [config-review-bot](skills/config-review-bot/SKILL.md) | Configure and audit CodeRabbit repository review policy. |
 | [release](skills/release/SKILL.md) | Decide the next semantic version, draft release notes, tag, and publish a GitHub release. |

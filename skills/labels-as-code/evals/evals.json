@@ -272,6 +272,21 @@
       "files": [],
       "expected_skill": null,
       "assertions": []
+    },
+    {
+      "id": 21,
+      "name": "public-repo-policy",
+      "kind": "task",
+      "family": "path-labeling",
+      "prompt": "Add path-based PR labels to our public repository. Most pull requests come from forks. The repo snapshot is under evals/files/baseline. The directory github stands for .github.",
+      "expected_output": "The skill tells the user that GitHub blocks the template's pull_request_target trigger in a public repository until a policy allows the file, and routes the policy to /gh-bootstrap.",
+      "files": ["evals/files/baseline/github/labels.yml", "evals/files/baseline/docs/guide.md"],
+      "expected_skill": "labels-as-code",
+      "assertions": [
+        "The answer states that GitHub blocks pull_request_target in public repositories unless an Actions event policy allows the workflow.",
+        "The answer routes the policy for .github/workflows/labeler.yml to /gh-bootstrap.",
+        "The run creates no Actions policy."
+      ]
     }
   ]
 }
