@@ -1,0 +1,9 @@
+# Hallouminate layer for this repository. It declares the corpus
+# repo:git-gouda:wiki. The `wiki` key moves the wiki root from the default
+# .hallouminate/wiki/ to docs/. `path` is relative to the directory that
+# contains .hallouminate/, so every checkout and worktree reads its own docs/.
+
+[[repository]]
+name = "git-gouda"
+path = "."
+wiki = "docs"
