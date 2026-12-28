@@ -13,7 +13,7 @@ Do not run `just build`, `just ci`, or `prek run --all-files` locally unless som
 | Anything in `skills/` | `python3 .github/scripts/validate_skills.py` and `python3 .github/scripts/validate_evals.py`.[^5] |
 | A bundled skill script | Run that script with `--self-test`.[^6] |
 | `validate_skills.py`, `check_hooks.py`, or `validate_evals.py` in `.github/scripts/` | The matching test file there: `test_validate_skills.py`, `test_check_hooks.py`, or `test_validate_evals.py`.[^7] |
-| The safe-settings, pr-title-lint, or bot-dependency-automerge template | `python3 .github/scripts/test_templates.py`.[^8] |
+| The safe-settings `settings.yml`, the pr-title-lint `pr-title.yml`, or the bot-dependency-automerge `renovate-automerge.json` template | `python3 .github/scripts/test_templates.py`. This test reads only these three files. It does not read the other templates, for example `dependabot-automerge.yml`.[^8] |
 | The ci-optimize helper | `python3 -m unittest discover -s .github/scripts/ci_optimize_tests -t .github/scripts -p 'test_*.py'`.[^9] |
 | Prose only, outside `skills/` | No local check.[^10] |
 
@@ -79,7 +79,7 @@ A full local gate needs just 1.44 or later. That version gives stable `[script]`
 [^5]: `AGENTS.md:11`
 [^6]: `justfile:31-32`
 [^7]: `justfile:24-26`
-[^8]: `.github/scripts/test_templates.py:14-18`
+[^8]: `.github/scripts/test_templates.py:14-18`, `.github/scripts/test_templates.py:21-66`
 [^9]: `justfile:28`
 [^10]: `AGENTS.md:9`
 [^11]: `AGENTS.md:8`

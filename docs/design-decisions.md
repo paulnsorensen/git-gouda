@@ -34,7 +34,7 @@ The condition that changes this default is an explicit request. The user can ask
 
 ## Arm auto-merge when the pull request opens
 
-bot-dependency-automerge arms auto-merge when the pull request opens, while checks are pending.[^11] GitHub offers auto-merge only on a pull request that cannot merge yet. A job that runs after the checks are green cannot arm it. Required checks must exist first: without them, `gh pr merge --auto` can merge before CI finishes.[^11]
+bot-dependency-automerge arms auto-merge when the pull request opens, while checks are pending.[^11] GitHub offers auto-merge only on a pull request that cannot merge yet. When nothing else blocks the pull request, a job that runs after the checks are green cannot arm it. The Dependabot template arms auto-merge only while a required check or review blocks the pull request. Required checks must exist first: without them, `gh pr merge --auto` can merge before CI finishes.[^11]
 
 The origin was a daily routine. It reached most bot pull requests after CI was green and could not land them.[^12]
 
@@ -72,7 +72,7 @@ The agents-md check script once let its self-test see the git root of the host r
 [^8]: `skills/bot-dependency-automerge/SKILL.md:54`
 [^9]: `PROVENANCE.md:26`, `skills/gh-bootstrap/SKILL.md:121`
 [^10]: `skills/gh-bootstrap/SKILL.md:77`
-[^11]: `skills/bot-dependency-automerge/SKILL.md:21-25`
+[^11]: `skills/bot-dependency-automerge/SKILL.md:21-25`, `skills/bot-dependency-automerge/assets/dependabot-automerge.yml:59-65`
 [^12]: `skills/bot-dependency-automerge/references/evidence.md:6-15`
 [^13]: `skills/bot-dependency-automerge/SKILL.md:29`
 [^14]: Commit `954f3a3` (#14)

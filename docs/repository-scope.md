@@ -30,7 +30,7 @@ The table lists nineteen skills as of 2026-12-28. [^8] Read the table in `README
 
 ## Validator
 
-The validator fails in three cases. [^9]
+The validator checks the path, frontmatter, body, links, and resource pointers of each `SKILL.md`. Its catalog check fails in three cases. [^9]
 
 - The table and the skill directories differ.
 - A name is listed twice.
@@ -42,7 +42,7 @@ A skill's description says what it does not do. It names the sibling skill that 
 
 - `build-optimize` handles local command time. `ci-optimize` handles GitHub Actions wait time. [^10]
 - `bot-dependency-automerge` sends a first `dependabot.yml` to `oss-hygiene`. It sends ruleset and merge-setting changes to `gh-bootstrap`. It sends org-wide rollout to `safe-settings`. [^11]
-- `branch-cleanup` only proposes delete-branch-on-merge. One-time merge defaults belong to `gh-bootstrap`. [^12]
+- `branch-cleanup` proposes delete-branch-on-merge. It enables that one setting only after explicit authorization. The full merge defaults belong to `gh-bootstrap`. [^12]
 
 ## Entry point
 
@@ -70,10 +70,10 @@ See [skill anatomy](./skill-anatomy.md) for the steps that add a skill.
 [^6]: `skills/agents-md/SKILL.md:120-122`
 [^7]: `AGENTS.md:17`
 [^8]: `README.md:12-32`
-[^9]: `.github/scripts/validate_skills.py:149-166`
+[^9]: `.github/scripts/validate_skills.py:142-146`, `.github/scripts/validate_skills.py:149-166`
 [^10]: `skills/build-optimize/SKILL.md:4`, `skills/ci-optimize/SKILL.md:4`
 [^11]: `skills/bot-dependency-automerge/SKILL.md:11-13`
-[^12]: `skills/branch-cleanup/SKILL.md:21-27`
+[^12]: `skills/branch-cleanup/SKILL.md:21-27`, `skills/branch-cleanup/SKILL.md:38-42`
 [^13]: `skills/repo-audit/SKILL.md:20-26`
 [^14]: `skills/repo-audit/SKILL.md:40`
 [^15]: `skills/repo-audit/SKILL.md:42-60`
