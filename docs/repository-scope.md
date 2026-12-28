@@ -67,7 +67,7 @@ See [skill anatomy](./skill-anatomy.md) for the steps that add a skill.
 [^3]: `README.md:7`, `AGENTS.md:19`
 [^4]: `AGENTS.md:21`
 [^5]: commit `988f841` (#25)
-[^6]: `skills/agents-md/SKILL.md:154`
+[^6]: `skills/agents-md/SKILL.md:120-122`
 [^7]: `AGENTS.md:17`
 [^8]: `README.md:12-32`
 [^9]: `.github/scripts/validate_skills.py:149-166`

@@ -66,7 +66,7 @@ The agents-md check script once let its self-test see the git root of the host r
 [^2]: `skills/release/SKILL.md:97`, `skills/release/SKILL.md:111`
 [^3]: `skills/branch-cleanup/SKILL.md:80-91`
 [^4]: `skills/safe-settings/SKILL.md:184`
-[^5]: `skills/agents-md/SKILL.md:243-247`
+[^5]: `skills/agents-md/SKILL.md:200-204`
 [^6]: Commit `2133b21` (#10)
 [^7]: Commit `7e9b55f` (#5)
 [^8]: `skills/bot-dependency-automerge/SKILL.md:54`
