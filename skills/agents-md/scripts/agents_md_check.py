@@ -92,7 +92,8 @@ PATH_LIKE_RE = re.compile(r"^[.\w][\w./-]*/[\w./-]*$")
 RECIPE_LINE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*$")
 DECISION_DIR_NAMES = ("docs/adr", "docs/adrs", "docs/decisions", "doc/adr", "adr", "decisions")
 LINK_TARGET_RE = re.compile(r"\]\(\s*<?([^)\s>]+)")
-LINK_DEFINITION_RE = re.compile(r"^ {0,3}\[[^\]\n]+\]:[ \t]*<?([^\s>]+)>?[ \t]*(?:$|[\"'(])", re.MULTILINE)
+LINK_DEFINITION_RE = re.compile(r"^ {0,3}\[[^\]\n]+\]:[ \t]*(?:\n[ \t]*)?<?([^\s>]+)>?[ \t]*(?:$|[\"'(])", re.MULTILINE)
+LINK_ESCAPE_RE = re.compile(r"\\([!-/:-@\[-`{-~])")
 
 
 def _find_justfile(start: Path) -> Path | None:
@@ -213,7 +214,9 @@ def _decision_records(base: Path, text: str) -> tuple[list[str], bool]:
     # CODE_SPAN_RE reads multi-backtick spans, and BACKTICK_RE reads a span that a stray backtick hides from it.
     spans = {match.group(0).strip("`").strip() for match in CODE_SPAN_RE.finditer(text)}
     spans.update(span.strip() for span in BACKTICK_RE.findall(text))
-    targets = (*(span for span in spans if "/" in span), *LINK_TARGET_RE.findall(text), *LINK_DEFINITION_RE.findall(text))
+    # A link destination can escape punctuation with a backslash. A code span is literal.
+    links = (LINK_ESCAPE_RE.sub(r"\1", target) for target in (*LINK_TARGET_RE.findall(text), *LINK_DEFINITION_RE.findall(text)))
+    targets = (*(span for span in spans if "/" in span), *links)
     pointers = {posixpath.normpath(target.split("#", 1)[0]) for target in targets}
     named = any(pointer == name or pointer.startswith(f"{name}/") for pointer in pointers for name in dirs)
     return dirs, not named
@@ -934,6 +937,11 @@ def self_test() -> int:
             ("pointer after a stray backtick", "- Press the ` key to open the console.\n- Records are in `docs/adr/`.", False),
             ("link definition with a title", 'See [records][adr].\n\n[adr]: docs/adr/ "Records"', False),
             ("prose after a bracketed label", "[note]: docs/adr is where the owner writes.", True),
+            ("link definition on the next line", "See [records][adr].\n\n[adr]:\n  docs/adr/", False),
+            ("prose on the line after a label", "[note]:\ndocs/adr is where the owner writes.", True),
+            ("escaped slash in a link", r"See [records](docs\/adr/).", False),
+            ("escaped slash in a link definition", "See [records][adr].\n\n[adr]: docs\\/adr/", False),
+            ("escaped slash in a code span", r"Records are in `docs\/adr/`.", True),
             ("prefix collision", "See [old](docs/adr-old/) and [other](docs/adrs/0001.md).", True),
             ("parent traversal out", "See [guide](docs/adr/../guide.md).", True),
             ("URL", "See [records](https://example.com/docs/adr).", True),
@@ -963,7 +971,7 @@ def self_test() -> int:
         finally:
             (root / "docs").chmod(0o700)
 
-    total = 91
+    total = 96
     print(f"self-test: {total - len(failures)}/{total} passed")
     for failure in failures:
         print(f"FAIL {failure}", file=sys.stderr)
