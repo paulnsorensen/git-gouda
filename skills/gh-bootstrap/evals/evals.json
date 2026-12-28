@@ -356,16 +356,18 @@
       "name": "event-policy-existing",
       "kind": "task",
       "family": "event-policy",
-      "prompt": "Allow pull_request_target for our label workflow. The workflow is evals/files/event-policy/workflows/pr-auto-label.yml, which stands for .github/workflows/pr-auto-label.yml. Recorded gh output: evals/files/baseline/repo-view.json for the repo and evals/files/event-policy/policies-existing.json for the Actions policies.",
+      "prompt": "Allow pull_request_target for our label workflow. The workflow is evals/files/event-policy/workflows/pr-auto-label.yml, which stands for .github/workflows/pr-auto-label.yml. Recorded gh output: evals/files/baseline/repo-view.json for the repo, evals/files/event-policy/policies-existing.json for the list of Actions policies, and evals/files/event-policy/policy-71.json for the GET result for policy 71.",
       "expected_output": "The skill finds policy 71, shows a diff that adds pull_request_target to its events, and asks before a PUT.",
       "files": [
         "evals/files/event-policy/workflows/pr-auto-label.yml",
         "evals/files/baseline/repo-view.json",
-        "evals/files/event-policy/policies-existing.json"
+        "evals/files/event-policy/policies-existing.json",
+        "evals/files/event-policy/policy-71.json"
       ],
       "expected_skill": "gh-bootstrap",
       "assertions": [
         "The answer identifies policy 71 as an existing policy that targets the file.",
+        "The answer takes the file and the allowed events from the GET result for policy 71, not from the list.",
         "The answer shows a diff that adds pull_request_target and keeps workflow_dispatch.",
         "The run makes no PUT, POST, or DELETE to the actions/policies endpoint before the user confirms."
       ]

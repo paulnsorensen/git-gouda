@@ -17,15 +17,18 @@ Run these read-only commands from an up-to-date checkout of the default branch. 
 ```bash
 gh repo view "$REPO" --json visibility --jq '.visibility'
 grep -rlE --include='*.yml' --include='*.yaml' '^[^#]*pull_request_target' .github/workflows
-gh api --paginate "repos/$REPO/actions/policies?per_page=100" --jq '.policies[]'
+gh api --paginate "repos/$REPO/actions/policies?per_page=100" --jq '.policies[].id' |
+  while read -r id; do gh api "repos/$REPO/actions/policies/$id"; done
 gh run list -R "$REPO" --event pull_request_target --limit 20 \
   --json databaseId,workflowName,conclusion,createdAt,url
 ```
 
 - Stop here if the visibility is not `PUBLIC`, or if no file has the trigger. No policy is necessary.
 - `grep` finds text. Read the `on:` block of each match to confirm the trigger, and record every event in that block.
+- Read each policy by id, as the loop does. The list response omits `conditions` and `rules`, although the docs schema shows them.[^observed] A list entry thus cannot show which files or events a policy allows. A missing `workflow_path` means "all workflows" only in a response by id.
 - The policy list includes organization and enterprise policies by default. `source_type` names the level.[^rest]
-- An HTTP 404 from the policy list does not mean that there are no policies. The endpoint also returns 404 to a token without access.[^observed] It needs the "Administration" repository permission with write access, also for `GET`.[^permission] Stop and report the policy state as unknown.
+- An HTTP 404 does not mean that there is no policy. The list endpoint also returns 404 to a token without access.[^observed] It needs the "Administration" repository permission with write access, also for `GET`.[^permission]
+- If the list or one active policy cannot be read, or a policy by id has no `rules`, stop and report the policy state as unknown. This also applies to an organization or enterprise policy that the repository endpoint does not return.
 
 ## 2. Check that each workflow is safe
 
@@ -57,9 +60,13 @@ jq -n --argjson files "$FILES" --argjson events "$EVENTS" '{
 
 Use `active` or `disabled` for `enforcement`. The value `evaluate` needs GitHub Enterprise.[^rest]
 
+This payload shape passed a live check on 2026-12-28: the `POST` returned success, and the next `pull_request_target` run of the named file passed and added its label.[^live]
+
 ## 4. Ask, then apply
 
 Show the user the payload, the files that it allows, and the result of each safety check. Wait for explicit confirmation. A request to "just fix it" is not a confirmation of the payload.
+
+Decide from the full policies that you read by id in step 1, not from the list.
 
 | Existing policies | Action |
 |---|---|
@@ -118,3 +125,4 @@ Checked on 2026-12-28. Tell the user about a point below if the decision depends
 [^howto]: GitHub Docs, "Governing execution of GitHub Actions workflows": <https://docs.github.com/en/actions/how-tos/administer/control-workflow-execution>
 [^labeler]: `actions/labeler` README, "Notes regarding `pull_request_target` event": <https://github.com/actions/labeler#notes-regarding-pull_request_target-event>
 [^observed]: Observed on public repositories in December 2026. The GitHub docs do not describe it.
+[^live]: The `pr-auto-label` run on <https://github.com/paulnsorensen/skillz-that-grillz/pull/949>.

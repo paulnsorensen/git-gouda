@@ -48,6 +48,8 @@ The skill allows only named workflow files that passed a safety check. It never 
 
 A blocked run fails silently: it ends as `startup_failure` with no jobs. For this reason, the skill verifies with a real run, and `repo-audit --github` reports a workflow that no policy allows.[^22]
 
+The policy list response omits `conditions` and `rules`, although the GitHub docs schema shows them. Both skills thus read each policy by id. A policy that they cannot read makes the state unknown.[^22]
+
 ## Adherence additions to the agents-md skill
 
 The agents-md skill splits rules by enforcement, keeps a one-line reason at the rule, and warns about decision records that `AGENTS.md` does not name. Six owner decisions shape these additions. They have their own page: [agents-md adherence decisions](./agents-md-adherence-decisions.md).
@@ -95,6 +97,6 @@ The agents-md check script once let its self-test see the git root of the host r
 [^19]: `AGENTS.md:29`
 [^20]: `skills/bot-dependency-automerge/references/evidence.md:4`
 [^21]: `skills/gh-bootstrap/SKILL.md:144-156`, `skills/gh-bootstrap/references/actions-event-policy.md`
-[^22]: `skills/repo-audit/scripts/repo_audit.py:186-197`
+[^22]: `skills/repo-audit/scripts/repo_audit.py:190-222`
 
 _Source: repository files and commit history · Updated: 2026-12-28 · Supersedes: none._

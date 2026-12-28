@@ -25,6 +25,7 @@ import sys
 import tempfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from unittest import mock
 
 STATUS_PASS = "pass"
 STATUS_WARN = "warn"
@@ -167,7 +168,10 @@ def check_oss_hygiene(root: Path, github: bool, owner_repo: str | None) -> Check
 
 
 def _policy_allows(policy: dict, workflow: str) -> bool:
-    """True if an active Actions policy targets workflow and allows pull_request_target."""
+    """True if an active Actions policy targets workflow and allows pull_request_target.
+
+    Needs the full policy from the read by id. A list entry has no conditions and no rules.
+    """
     if policy.get("enforcement") != "active":
         return False
     allowed = [
@@ -183,6 +187,27 @@ def _policy_allows(policy: dict, workflow: str) -> bool:
     return "pull_request_target" in allowed and targeted and not excluded
 
 
+def _active_policies(owner_repo: str) -> tuple[list[dict], str | None]:
+    """Read each active Actions policy by id. Returns (policies, error).
+
+    One unreadable policy makes the whole state unknown, because it can block or allow any file.
+    """
+    endpoint = f"repos/{owner_repo}/actions/policies"
+    data, err = _gh_api(f"{endpoint}?per_page=100")
+    entries = data.get("policies") if isinstance(data, dict) else None
+    if err or not isinstance(entries, list):
+        return [], err or "unexpected response"
+    policies = []
+    for entry in entries:
+        if entry.get("enforcement") != "active":
+            continue
+        policy, err = _gh_api(f"{endpoint}/{entry.get('id')}")
+        if err or not isinstance(policy, dict) or "rules" not in policy:
+            return [], f"policy {entry.get('id')} ({entry.get('source_type')}): {err or 'response has no rules'}"
+        policies.append(policy)
+    return policies, None
+
+
 def _pr_target_gap(root: Path, owner_repo: str, repo_data: object) -> str | None:
     """Evidence for pull_request_target workflows that GitHub blocks by default, or None."""
     if not isinstance(repo_data, dict) or repo_data.get("visibility") != "public":
@@ -190,10 +215,10 @@ def _pr_target_gap(root: Path, owner_repo: str, repo_data: object) -> str | None
     files = [f".github/workflows/{p.name}" for p in _workflow_files(root) if PR_TARGET_RE.search(_read_text(p) or "")]
     if not files:
         return None
-    data, err = _gh_api(f"repos/{owner_repo}/actions/policies?per_page=100")
-    if err or not isinstance(data, dict):
-        return f"pull_request_target in {', '.join(files)}, Actions policies unknown: {err or 'unexpected response'}"
-    blocked = [f for f in files if not any(_policy_allows(p, f) for p in data.get("policies") or [])]
+    policies, err = _active_policies(owner_repo)
+    if err:
+        return f"pull_request_target in {', '.join(files)}, Actions policies unknown: {err}"
+    blocked = [f for f in files if not any(_policy_allows(p, f) for p in policies)]
     return f"pull_request_target without an allowing Actions policy: {', '.join(blocked)}" if blocked else None
 
 
@@ -484,6 +509,35 @@ def _run_self_test() -> int:
             failures.append(f"policy case '{name}': expected {expected}")
     if PR_TARGET_RE.search("# pull_request_target\non: push\n") or not PR_TARGET_RE.search("on:\n  pull_request_target:\n"):
         failures.append("pull_request_target trigger detection")
+
+    # Real response shapes: the list omits conditions and rules, and the read by id has them.
+    entry = {"id": 7, "name": "allow", "target": "actions", "source_type": "Repository", "source": "o/r", "enforcement": "active"}
+    full = {**entry, **allow}
+    other_file = {"workflow_path": {"include": [".github/workflows/other.yml"], "exclude": []}}
+    gap_cases = [
+        ("no policies", [], {}, "without an allowing"),
+        ("allowed by id", [entry], {7: full}, None),
+        ("full policy names another file", [entry], {7: {**full, "conditions": other_file}}, "without an allowing"),
+        ("disabled entry", [{**entry, "enforcement": "disabled"}], {}, "without an allowing"),
+        ("organization policy not readable", [entry, {**entry, "id": 8, "source_type": "Organization"}], {7: full}, "unknown: policy 8 (Organization)"),
+        ("response without rules", [entry], {7: entry}, "unknown: policy 7"),
+    ]
+    with tempfile.TemporaryDirectory() as tmp:
+        workflows = Path(tmp) / ".github" / "workflows"
+        workflows.mkdir(parents=True)
+        (workflows / "label.yml").write_text("on: pull_request_target\n", encoding="utf-8")
+        for name, entries, by_id, expected_text in gap_cases:
+            responses = {f"repos/o/r/actions/policies/{i}": policy for i, policy in by_id.items()}
+            responses["repos/o/r/actions/policies?per_page=100"] = {"total_count": len(entries), "policies": entries}
+
+            def fake_gh_api(endpoint: str, responses: dict = responses) -> tuple[object | None, str | None]:
+                return (responses[endpoint], None) if endpoint in responses else (None, "gh: Not Found (HTTP 404)")
+
+            with mock.patch.object(sys.modules[__name__], "_gh_api", fake_gh_api):
+                gap = _pr_target_gap(Path(tmp), "o/r", {"visibility": "public"})
+            ok = gap is None if expected_text is None else expected_text in (gap or "")
+            if not ok:
+                failures.append(f"gap case '{name}': expected {expected_text}, got {gap}")
 
     if failures:
         for failure in failures:

@@ -147,7 +147,7 @@ Since 2026-12-02, GitHub blocks `pull_request_target` in public repositories unl
 
 Skip this step if the repository is not public or if no workflow file uses the trigger. Otherwise, read `references/actions-event-policy.md` before you act. It holds the commands, the payload, and the open points. The rules are:
 
-1. **Detect.** Find the files that use the trigger, and list the existing policies first. Treat a 404 from the policy list as unknown, not as "no policies".
+1. **Detect.** Find the files that use the trigger, and read the existing policies first. Read each one by id, because the list omits `conditions` and `rules`. Treat a policy or a list that you cannot read as unknown, not as "no policies".
 2. **Check safety.** Do not allow a file that checks out or runs pull request code, or that puts `github.event.*` text into a script. Prefer `pull_request` when it is sufficient.
 3. **Allow only named files.** Never use `~ALL` or a policy without `workflow_path`. List every event that the file uses, because `allowed_events` is an allowlist.
 4. **Ask first.** Show the payload and wait for confirmation before a `POST`. Never overwrite an existing policy: show a diff and ask before a `PUT`.
@@ -181,7 +181,7 @@ The skill is designed to be re-run safely on a partially-configured repo:
 - **Rulesets:** lookup by either bootstrap variant name targeting the default branch. If found, diff and ask before `PUT`; reuse its id when switching variants. `POST` if absent. Never duplicate.
 - **`.github/release.yml`:** diff before overwriting; ask if the content differs.
 - **Release workflow:** same — diff and ask.
-- **Actions event policy:** list the policies first. No change if a policy already allows the event for the file. `POST` if no event policy targets the file. Otherwise diff and ask before `PUT`.
+- **Actions event policy:** read each existing policy by id first. No change if a policy already allows the event for the file. `POST` if no event policy targets the file. Otherwise diff and ask before `PUT`.
 - **Never delete:** if a previous run left an artifact (e.g. a legacy classic branch-protection rule alongside the new ruleset), surface it for the user to decide. Don't quietly remove it.
 
 ## What this skill is NOT for
