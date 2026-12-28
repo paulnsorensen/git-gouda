@@ -1,0 +1,10 @@
+Range read: the last 30 merged pull requests, #13 to #42.
+
+PR 11: chore: remove the committed .env file
+  Body: an agent staged the full tree, and the commit included the .env file.
+PR 12: docs: add the staging rule to AGENTS.md
+  Body: adds "Do not stage the full tree" after PR 11.
+
+PR 13 to PR 42: 30 merged pull requests.
+  No pull request holds a full-tree stage, a committed secret, or a review comment about staging.
+  No fix-up commit removes a file that was staged by mistake.

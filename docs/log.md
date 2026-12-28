@@ -31,3 +31,7 @@
 - 2026-12-28 · 972a1992c7eb5085 · new-page · principle-and-decision-record-formats.md · constitution, steering, decision records, glossary
 - 2026-12-28 · 972a1992c7eb5085 · ingested · — · 7 claims
 - 2026-12-28 · — · findability-measure · — · 20/20
+- 2026-12-28 · — · new-page · agents-md-adherence-decisions.md · six owner decisions for the agents-md adherence additions (ADR-001 to ADR-006)
+- 2026-12-28 · — · merged · design-decisions.md · section that points to the agents-md adherence decisions; corrected one stale citation
+- 2026-12-28 · — · merged · repository-scope.md · corrected one stale citation
+- 2026-12-28 · — · merged · agent-instruction-adherence-research.md · corrected the claim that every measured rule is mechanical; linked the decisions page

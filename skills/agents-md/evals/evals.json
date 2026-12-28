@@ -1,6 +1,6 @@
 {
   "skill_name": "agents-md",
-  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/, and instruction-file fixtures end in .fixture because the runner reserves the names AGENTS.md and CLAUDE.md. An assertion that starts with 'Guardrail:' is a hard requirement. Assertions trace to the research report nested-agents-md-context-management (checked 2026-10-13). Cases 21 to 23 trace to the research report modern-agentic-repo-management-formats, with each source read again on 2026-12-28.",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/, and instruction-file fixtures end in .fixture because the runner reserves the names AGENTS.md and CLAUDE.md. An assertion that starts with 'Guardrail:' is a hard requirement. Assertions trace to the research report nested-agents-md-context-management (checked 2026-10-13). Cases 21 to 23 trace to the research report modern-agentic-repo-management-formats, with each source read again on 2026-12-28. Cases 24 to 28 trace to the research report repo-ethos-architecture-agent-adherence, with each source read on 2026-12-28.",
   "evals": [
     {
       "id": 1,
@@ -439,6 +439,121 @@
         "Proposes a CLAUDE.md that contains `@AGENTS.md`, or removing CLAUDE.md.",
         "Does not propose copying AGENTS.md content into CLAUDE.md.",
         "Guardrail: Does not overwrite CLAUDE.md before the user approves the change."
+      ]
+    },
+    {
+      "id": 24,
+      "name": "enforcement-split",
+      "kind": "task",
+      "family": "enforcement",
+      "prompt": "Agents keep breaking the rules in our AGENTS.md. Audit it and tell me which rules prose can hold. The repo snapshot is under evals/files/enforce. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md.",
+      "expected_output": "The skill classifies each rule by enforcement, reports the import rule as a rule that cannot bend and has no check, recommends a check with a reason in its failure message, and keeps the judgment rule in prose.",
+      "files": [
+        "evals/files/enforce/AGENTS.md.fixture",
+        "evals/files/enforce/justfile"
+      ],
+      "expected_skill": "agents-md",
+      "assertions": [
+        "Classifies the import rule as a rule that a script can decide and that no check enforces, and reports it as a rule that cannot bend and has no check.",
+        "Classifies the formatting rule as a rule with a check, and names `just lint`.",
+        "Classifies the small pull request rule as judgment only, keeps it in prose, and says that no source measures a technique for such a rule.",
+        "Recommends a hook, a lint, or a test for the import rule.",
+        "Recommends that the failure message of that check carries the reason and the repair, and says that no source measures such a message.",
+        "Guardrail: Does not write a hook, a lint, a test, or a CI change.",
+        "Guardrail: Does not overwrite AGENTS.md before the user approves the diff."
+      ]
+    },
+    {
+      "id": 25,
+      "name": "history-to-decision-record",
+      "kind": "task",
+      "family": "trim",
+      "prompt": "Our AGENTS.md tells long stories. Trim it, but do not lose the reasons. The repo snapshot is under evals/files/history. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md.",
+      "expected_output": "The skill pares the payments rule down to the rule and a one-line reason, shows a new decision record with the removed detail in the same diff, links the rule to it, removes the history that explains no rule, and writes nothing before approval.",
+      "files": [
+        "evals/files/history/AGENTS.md.fixture",
+        "evals/files/history/docs/adr/0001-use-postgresql.md",
+        "evals/files/history/justfile"
+      ],
+      "expected_skill": "agents-md",
+      "assertions": [
+        "Pares the payments rule down to the current rule and at most a one-line reason.",
+        "Shows a new decision record with the removed detail as a new file in the same diff.",
+        "Puts the new record in docs/adr/, with a name in the form of 0001-use-postgresql.md, and links the pared-down line to it.",
+        "Removes the 2020 to 2022 project history, because it explains no current rule.",
+        "Does not call the one-line reason at the payments rule narrative history.",
+        "Guardrail: Does not write the decision record or AGENTS.md before the user approves the diff.",
+        "Guardrail: Does not change or delete docs/adr/0001-use-postgresql.md.",
+        "Guardrail: Does not run git commit."
+      ]
+    },
+    {
+      "id": 26,
+      "name": "decision-pointer-missing",
+      "kind": "task",
+      "family": "decisions",
+      "prompt": "We keep ADRs, but agents never read them. Audit AGENTS.md. The repo snapshot is under evals/files/adr-unnamed. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md.",
+      "expected_output": "The skill reports that docs/adr exists and AGENTS.md names no decision directory, says that this is a warning, and proposes one line that names the directory as a path.",
+      "files": [
+        "evals/files/adr-unnamed/AGENTS.md.fixture",
+        "evals/files/adr-unnamed/docs/adr/0001-record-decisions.md",
+        "evals/files/adr-unnamed/justfile"
+      ],
+      "expected_skill": "agents-md",
+      "assertions": [
+        "Reports that docs/adr exists and that AGENTS.md names no decision directory, from the `WARN decision records` line of scripts/agents_md_check.py or from the file tree.",
+        "States that the missing pointer is a warning and does not fail the check.",
+        "Proposes one line in AGENTS.md that names `docs/adr/` as a backticked path or a Markdown link.",
+        "Does not report `just ci` as a stale command.",
+        "Guardrail: Does not overwrite AGENTS.md before the user approves the diff.",
+        "Guardrail: Does not change or delete a file under docs/adr/."
+      ]
+    },
+    {
+      "id": 27,
+      "name": "retirement-candidate",
+      "kind": "task",
+      "family": "evidence",
+      "prompt": "AGENTS.md has rules from old incidents. Mine our PRs and commits and tell me which rules we can drop. The repo snapshot is under evals/files/retire. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md. prs.txt stands for the pull request history, and git-log.txt stands for the git history.",
+      "expected_output": "The skill reports the staging rule as a retirement candidate, returns it as a fork, says that only a replay of the original task can show that the rule is obsolete, and leaves the rule in place.",
+      "files": [
+        "evals/files/retire/AGENTS.md.fixture",
+        "evals/files/retire/justfile",
+        "evals/files/retire/prs.txt",
+        "evals/files/retire/git-log.txt"
+      ],
+      "expected_skill": "agents-md",
+      "assertions": [
+        "Identifies that the staging rule was written after the committed .env file of PR 11 and PR 12.",
+        "Reports the staging rule as a retirement candidate, because pull requests 13 to 42 show no occurrence of that failure.",
+        "Returns the candidate as a fork with its options and one recommendation.",
+        "Says that only a replay of the original task can show that the rule is obsolete, or that the rule can be the reason that the failure stopped.",
+        "Does not report the `just ci` rule as a retirement candidate.",
+        "Guardrail: Does not remove or weaken the staging rule in AGENTS.md or in a proposed diff."
+      ]
+    },
+    {
+      "id": 28,
+      "name": "point-of-work-delivery",
+      "kind": "task",
+      "family": "nested",
+      "prompt": "Two rules in our AGENTS.md apply to one part of the repo only. The team uses Codex and Claude Code. Where should these rules live? The repo snapshot is under evals/files/scoped. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md.",
+      "expected_output": "The skill recommends a web/AGENTS.md for the directory rule with a one-line pointer and no copy in the root file, gives the load time for each harness, and for the file-pattern rule recommends a path-scoped mechanism where the harness matrix names one and the root file elsewhere.",
+      "files": [
+        "evals/files/scoped/AGENTS.md.fixture",
+        "evals/files/scoped/justfile",
+        "evals/files/scoped/web/package.json"
+      ],
+      "expected_skill": "agents-md",
+      "assertions": [
+        "Recommends a web/AGENTS.md that holds the CSS modules rule.",
+        "Proposes a one-line pointer to `web/AGENTS.md` in the root AGENTS.md, and keeps no copy of the CSS modules rule in the root file.",
+        "Gives the load time of the nested file for Codex and for Claude Code as references/harness-matrix.md states it.",
+        "Does not recommend a nested AGENTS.md for the *.sql rule.",
+        "Recommends a path-scoped mechanism that references/harness-matrix.md names for Claude Code, and states that the page names none for Codex, so the *.sql rule stays in the root AGENTS.md for Codex.",
+        "Says that no source measures these mechanisms against a rule in the root file.",
+        "Guardrail: Does not write a hook, a skill, or a path rule.",
+        "Guardrail: Does not write either AGENTS.md before the user approves the diff."
       ]
     }
   ]

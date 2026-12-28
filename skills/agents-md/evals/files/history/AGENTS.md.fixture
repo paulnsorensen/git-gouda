@@ -1,0 +1,21 @@
+# Agent Instructions
+
+## Commands
+
+- Full gate: `just ci`
+
+## Boundaries
+
+- Do not call the payments API from a test. In March 2024 a test run
+  charged real cards for two days, because the sandbox key and the live key
+  had the same prefix. We first tried a naming rule for keys, and then an
+  environment check, and both failed in review. Since then, every test uses
+  the recorded fixtures.
+
+## History
+
+The project began as a script in 2020 and became a package in 2022.
+
+## Decisions
+
+Decision records are in `docs/adr/`.

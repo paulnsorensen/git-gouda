@@ -19,3 +19,17 @@ This document guides agents and automation working in this repository.
 - <Language/runtime version and any standard-library-first preference.>
 - <A non-default convention this project enforces.>
 - <Commit message convention, if enforced.>
+
+## Decisions and pitfalls
+
+- <A decision that the code does not show: "Use X, not Y, because Z.">
+- <An invariant that is an absence: "A never imports B, because Z.">
+- Decision records are in `<directory>/`. Read the record that covers your
+  task.
+
+## Principles
+
+<Optional section. Delete if unused.>
+
+- <Non-goals: what this project does not do.>
+- <Trade-offs in ranked order: which goal wins when two conflict.>

@@ -1,0 +1,4 @@
+# Agent Instructions
+
+- Run `just ci` before handoff.
+- Do not stage the full tree. Stage each file by name.

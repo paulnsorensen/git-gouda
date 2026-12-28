@@ -40,6 +40,10 @@ The origin was a daily routine. It reached most bot pull requests after CI was g
 
 Major updates stay open for a human.[^13] See commit `954f3a3` (#14).[^14]
 
+## Adherence additions to the agents-md skill
+
+The agents-md skill splits rules by enforcement, keeps a one-line reason at the rule, and warns about decision records that `AGENTS.md` does not name. Six owner decisions shape these additions. They have their own page: [agents-md adherence decisions](./agents-md-adherence-decisions.md).
+
 ## Harness-neutral skill text
 
 Skill bodies do not depend on one agent product, so an install works across agents.[^15] For the skill layout, see [skill anatomy](./skill-anatomy.md).
@@ -66,7 +70,7 @@ The agents-md check script once let its self-test see the git root of the host r
 [^2]: `skills/release/SKILL.md:97`, `skills/release/SKILL.md:111`
 [^3]: `skills/branch-cleanup/SKILL.md:80-91`
 [^4]: `skills/safe-settings/SKILL.md:184`
-[^5]: `skills/agents-md/SKILL.md:200-204`
+[^5]: `skills/agents-md/SKILL.md:354-358`
 [^6]: Commit `2133b21` (#10)
 [^7]: Commit `7e9b55f` (#5)
 [^8]: `skills/bot-dependency-automerge/SKILL.md:54`

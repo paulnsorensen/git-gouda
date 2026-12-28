@@ -1,0 +1,8 @@
+lint:
+	ruff check .
+	ruff format --check .
+
+test:
+	pytest
+
+ci: lint test
