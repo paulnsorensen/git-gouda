@@ -3,7 +3,8 @@
 Which agent harness reads which instruction file, in what precedence, under
 what size cap. Every row cites a fetched primary source. The nested-file
 rows were checked on 2026-10-13. The Claude Code, opencode, Copilot code
-review, and file-location rows were checked on 2026-12-28.
+review, file-location, enforcement, and path-scoped rows were checked on
+2026-12-28.
 
 ## Nested files at a glance
 
@@ -104,11 +105,20 @@ The nearer file wins only on conflict.
 - Size: target under 200 lines per `CLAUDE.md`, because "longer files
   consume more context and reduce adherence". Imports "don't reduce its
   context cost, because imported files load together with the CLAUDE.md
-  that imports them".
+  that imports them". The page gives no data for the adherence claim, and
+  one study found no detectable effect of file size on adherence. The
+  conflict is open; see `content-checklist.md`. The context cost is not in
+  dispute.
   Source: <https://code.claude.com/docs/en/memory>
 - Alternatives: a path-scoped rule in `.claude/rules/` loads when Claude
   reads or edits a matching file. `claudeMdExcludes` skips ancestor files
   by glob in a monorepo. Source: <https://code.claude.com/docs/en/memory>
+- Enforcement: "Claude treats CLAUDE.md files as context, not enforced
+  configuration". Source: <https://code.claude.com/docs/en/memory>
+  A `PreToolUse` hook that returns `permissionDecision: "deny"` "blocks the
+  tool even in `bypassPermissions` mode". The reason of a blocking hook
+  reaches the model only for some events. This page covers hooks of Claude
+  Code only. Source: <https://code.claude.com/docs/en/hooks-guide>
 
 ## Cursor
 
@@ -176,6 +186,22 @@ The nearer file wins only on conflict.
   toggles, `excludeAgent`) lives in the sibling
   `github-copilot-repo-instructions` skill, not here.
 
+## Path-scoped mechanisms
+
+A nested `AGENTS.md` scopes a rule by directory. These mechanisms scope a
+rule by file pattern. The sources are in the harness sections above.
+
+| Harness | Path-scoped mechanism |
+|---|---|
+| Claude Code | a rule in `.claude/rules/` with a path scope |
+| GitHub Copilot | `.github/instructions/*.instructions.md` with `applyTo` |
+
+This page names no path-scoped mechanism for Codex, Cursor, Gemini CLI, or
+opencode. That is a limit of this page, not a statement about those
+products. No source measures a path-scoped mechanism against a rule in the
+root file. The Copilot files belong to the
+`github-copilot-repo-instructions` skill.
+
 ## A repository with CLAUDE.md and no AGENTS.md
 
 | Harness | Reads the `CLAUDE.md`? |
@@ -225,4 +251,5 @@ delivery of `AGENTS.md`. If only a `CLAUDE.local.md` exists and the script
 cannot verify delivery, it warns instead. The Claude delivery check does not
 inspect user settings. It warns about external paths it encounters or files it
 tries but cannot read. For Claude delivery checks, the script never reads
-files outside the checkout.
+files outside the checkout. It also warns, with no change to the exit code,
+when a conventional decision directory exists and `AGENTS.md` names none.

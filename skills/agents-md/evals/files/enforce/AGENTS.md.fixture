@@ -1,0 +1,6 @@
+# Agent Instructions
+
+- Run `just ci` before handoff.
+- Code in the web package never imports from the billing package.
+- Format Python code with Ruff. `just lint` fails on a format error.
+- Prefer a small pull request with one purpose.

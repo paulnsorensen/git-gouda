@@ -1,0 +1,5 @@
+# Agent Instructions
+
+- Run `just ci` before handoff.
+- In the web directory, use CSS modules. Do not add a global stylesheet.
+- In each file that matches *.sql, write keywords in upper case.

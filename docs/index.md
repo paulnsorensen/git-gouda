@@ -18,6 +18,7 @@ Before you edit a page, read the [wiki conventions](./wiki-conventions.md). The 
 <!-- HALLOUMINATE:INDEX-START -->
 - [sources/](./sources/index.md) — sources
 - [agent-instruction-adherence-research](./agent-instruction-adherence-research.md) — Agent instruction adherence research
+- [agents-md-adherence-decisions](./agents-md-adherence-decisions.md) — Agents-md adherence decisions
 - [design-decisions](./design-decisions.md) — Design decisions
 - [github-workflows](./github-workflows.md) — GitHub workflows
 - [instruction-delivery-evidence](./instruction-delivery-evidence.md) — Instruction delivery evidence

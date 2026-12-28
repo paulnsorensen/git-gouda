@@ -15,15 +15,53 @@ uncited harness claim as a proposal to verify, not a fact to ship.
 - Safety and permission boundaries: what an agent must not touch, and why.
 - PR and commit rules.
 - Explicit "done" criteria for common task shapes.
+- A decision that the code does not show, with a one-line reason at the
+  rule.
+- A rejected alternative ("use X, not Y"), with a one-line reason at the
+  rule.
+- A pitfall, such as an old pattern that new code must not copy, with a
+  one-line reason at the rule.
+- An invariant that is an absence of something, such as a layer that never
+  imports another layer, with a one-line reason at the rule.
 
 This list is the guidance of this skill. The agents.md site frames the file
 as an operational README for agents, not a second product README
 (<https://agents.md>).
 
+The last four entries are content that the code cannot show:
+
+- Claude Code guidance lists places where the code is misleading and
+  "Decisions that aren't in the repo"
+  (<https://code.claude.com/docs/en/best-practices>).
+- An essay on architecture documents says that "important invariants are
+  expressed as an _absence_ of something". It was written in 2021 for human
+  contributors, so its use for agents is an inference
+  (<https://raw.githubusercontent.com/matklad/matklad.github.io/master/content/posts/2021-02-06-ARCHITECTURE.md.dj>).
+- One practitioner reports that the rejected alternatives of a decision
+  record stop an agent from proposing them again. This is a self-report from
+  one repository
+  (<https://www.andrewconnell.com/articles/architecture-decision-records-ai-agents>).
+
+Limits of this content:
+
+- No source tests this content against an agent outcome.
+- The effect of a reason at the rule is an open conflict. One study found no
+  compliance change on the strongest model that it tested: 78.0% without
+  the reason and 77.2% with it (<https://arxiv.org/html/2611.04367>). A
+  vendor guide recommends the reason, because "Claude can generalize from
+  the explanation", and gives no data
+  (<https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/claude-4-best-practices>).
+  The study does not test a case that the rule did not foresee.
+- Keep the reason to one line. Longer rationale belongs in a decision record.
+
 ## Exclude
 
-- Narrative history ("we used to do X, then switched to Y"). An agent needs
-  the current rule, not the story behind it.
+- Dated history and long rationale ("we used to do X, then switched to Y").
+  An agent needs the current rule and at most a one-line reason. History
+  that gives the reason for a current rule belongs in a decision record that
+  `AGENTS.md` names. History that explains no current rule is removed. A
+  one-line reason or a rejected alternative at the rule is not narrative
+  history.
 - Anything already in `README.md`. Duplication drifts; link instead of
   copying, or state only the operational delta.
 - Secrets, tokens, internal URLs, or credentials — the file is committed
@@ -54,6 +92,51 @@ as an operational README for agents, not a second product README
 Pruning test from Claude Code's guidance: for each line, ask "Would
 removing this cause Claude to make mistakes?" If not, cut it
 (<https://code.claude.com/docs/en/best-practices>).
+
+## Rules that need a check
+
+An instruction file does not enforce a rule. Claude Code documentation says
+that "Claude treats CLAUDE.md files as context, not enforced configuration"
+(<https://code.claude.com/docs/en/memory>), and "If it's a rule that can't
+bend, turn it into a hook or a deny rule."
+(<https://code.claude.com/docs/en/best-practices>). These are product
+statements, not measured effects.
+
+Classify each rule in `AGENTS.md`:
+
+- **Check exists**: a hook, a lint, a test, or a CI job fails when the rule
+  is broken. The Exclude list applies: cut rule text that the check already
+  reports, and keep at most a one-line reason that the check does not show.
+- **Check possible**: a script can decide the rule, and no check does.
+- **Judgment only**: no script can decide the rule.
+
+A rule in the class check possible that `AGENTS.md` states without an
+exception is a rule that cannot bend and has no check. Recommend a hook, a
+lint, or a test in the file that owns it. Keep the reason for the rule in
+prose. The skill does not write the check.
+
+Recommend that the failure message of the check carries the reason for the
+rule and the repair. Sources that recommend this include "Put the rationale in the
+test name." (<https://www.archunit.net/research/death-by-a-thousand-imports.pdf>),
+and lint error messages written "to inject remediation instructions into
+agent context" (<https://openai.com/index/harness-engineering/>). No source
+measures such a message against a bare failure.
+
+No source measures any technique for a rule that needs judgment. Keep a
+judgment rule in prose.
+
+## Decision records
+
+Name the directory of the decision records in `AGENTS.md`, as a path. An
+agent cannot read records that it does not know about. One practitioner
+reports that an agent which reads an index of decision records first "opens
+only the records that touch the task". This is a self-report from one
+repository, and the article measures no repository without that pointer
+(<https://www.andrewconnell.com/articles/architecture-decision-records-ai-agents>).
+
+The check script warns when a conventional decision directory exists and
+`AGENTS.md` names none. The warning can be wrong when a directory named
+`adr` or `decisions` holds other content.
 
 ## Effectiveness evidence is mixed
 
@@ -89,15 +172,98 @@ preprints below use different benchmarks and methods:
   No agent repaired the instruction file.
   Source: <https://arxiv.org/html/2611.09802v1> (6 November 2026).
 
+Adherence studies, read on 2026-12-28. Each measured effect comes from one
+source, and most tested rules are mechanical:
+
+- Process requirements study: four models followed 38.4% to 52.5% of process
+  requirements on 100 SWE-bench Pro tasks. With a requirement removed,
+  agents still did the required thing 28.2% to 42.4% of the time. Limits:
+  one agent scaffold and one benchmark, and a rule that a run never triggers
+  counts as followed.
+  Source: <https://arxiv.org/html/2612.12229> (9 December 2026).
+- Architecture test preprint: without architecture tests, 6 of 96 tickets
+  introduced a rule violation. With the tests, no ticket did. Rules that no
+  test encoded were broken on 9.4% of tickets in both conditions. Limits:
+  the authors maintain the library under test, the result rests on 6 events
+  with five from one project and one rule, and the paper says that the
+  experiment does not test instruction files.
+  Source: <https://www.archunit.net/research/death-by-a-thousand-imports.pdf>
+  (December 2026).
+- Placement and compaction preprint: a policy in `AGENTS.md` was violated in
+  38.1% of runs, and the same policy immediately before the task in 1.7%.
+  After one and two context compactions, violation rates reached 49.4% and
+  84.4%. Limits: one open-weight model in one harness, tasks selected to
+  elicit violations, and a placement comparison that is exploratory and
+  confounded with message role and run date.
+  Source: <https://arxiv.org/html/2612.09551v4> (21 December 2026).
+- Factorial study: 1,650 Claude Code sessions showed no detectable effect of
+  file size, rule position, file architecture, or conflicting files on
+  compliance with one annotation rule. Each additional function that the
+  agent generated had about 5.6% lower odds of compliance. Limits: one
+  trivial rule, mostly one model, and an in-session result that the authors
+  did not specify in advance. This page cites the abstract only.
+  Source: <https://arxiv.org/abs/2605.10039> (May 2026).
+- Policy wording study: on Claude Code with claude-opus-5, a rule in
+  conditional form ("If you ...") was followed in 64.2% of sessions, against
+  78.0% for a direct rule and 77.2% for a direct rule with a reason. The
+  best style differs by model. Limits: one policy, a marker comment that a
+  script can check, and one text for each style.
+  Source: <https://arxiv.org/html/2611.04367> (November 2026).
+- Rules case study: in one repository over six weeks, 23 of 118 agent
+  failures were fixed by a prose rule, 38 by executable code, and 57 by a
+  direct correction of a document. On a newer model, three of four replayed
+  failures did not recur, with or without the fix. After a lint check capped
+  the size of the root `AGENTS.md`, "Total rule text did not shrink": the
+  rules moved into skill files and nested rules. A size cap on the root file
+  moved rule text and did not retire rules. Limits: one author, one
+  repository, and three runs for each replay condition.
+  Source: <https://arxiv.org/html/2610.32578> (26 October 2026).
+- Canary study: compliance with a rule that a script can check did not
+  predict compliance with a rule that needs judgment. Limits: a preliminary
+  study with one model and synthetic policies.
+  Source: <https://arxiv.org/html/2612.30697> (December 2026).
+
+File size is an open conflict. Claude Code documentation says to target
+under 200 lines for each file, because "longer files consume more context
+and reduce adherence" (<https://code.claude.com/docs/en/memory>). The
+factorial study found no detectable effect of file size on adherence. The
+vendor gives no data, and the study used one trivial rule. The context cost
+of a long file is not in dispute. This skill keeps the ~200-line warning for
+context cost and the vendor target, not for adherence.
+
+Wording has weak support as a rule for a file that several harnesses read:
+
+- Claude Code documentation withdraws the old advice to add emphasis markers
+  such as IMPORTANT or capitals: "piling on emphasis mostly makes Claude
+  over-apply the rule" (<https://code.claude.com/docs/en/best-practices>).
+  The statement covers Claude models and comes with no measurement.
+- The policy wording study found lower compliance for a conditional rule.
+- The same study found that the best style differs by model.
+
+The check script therefore does not report on the wording of a rule.
+
 Practical result:
 
 - Prefer a file that a developer writes or edits to a model-generated one.
 - Treat stale commands as the first audit target. Give each command in
   `AGENTS.md` a check or an owner, because agents do not repair the file.
+- Give a rule that cannot bend a check. Keep in prose only the reason that
+  the check does not show.
 - Cut a line because it does not help an agent act, not to reach a length.
   The size caps in `harness-matrix.md` still apply.
 - Keep useful repository rules, but do not promise a task-success gain or a
   fixed token saving. See `harness-matrix.md` for loading and precedence.
+
+## Principles section of the template
+
+The template has an optional "Principles" section for non-goals and for a
+ranked order of trade-offs. Its limits:
+
+- No source measures a "Principles" section against an agent outcome.
+- No published format that the research for this skill read asks for
+  non-goals or for a ranked order of trade-offs, so there is no form to copy.
+- The advice above applies: prefer text that a developer writes. Delete the
+  section when the user gives no text for it.
 
 ## Layout option for a large repository
 
@@ -120,9 +286,10 @@ source. Copilot code-review setup belongs to the
 
 ## Nested AGENTS.md
 
-For a monorepo or multi-package repository, add a nested `AGENTS.md` only
-to a package that needs its own rules. Harnesses load the nested file
-together with its ancestors, so the nested file holds only the package's
+Add a nested `AGENTS.md` only to a directory that needs its own rules, such
+as a package of a monorepo, and name it in the root file (step 7 of
+`SKILL.md`). Harnesses load the nested file
+together with its ancestors, so the nested file holds only the directory's
 delta. Name each root rule that the nested file overrides. The spec says
 only that the closest file takes precedence (<https://agents.md>). Codex,
 Claude Code, Cursor, and Gemini CLI document additive loading; see

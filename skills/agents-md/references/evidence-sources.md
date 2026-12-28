@@ -31,6 +31,7 @@ Mine pull requests, commits, and sessions for two kinds of finding:
 
 For each finding, ask whether one line in AGENTS.md would have prevented it.
 When a hook, a linter, or CI can enforce the rule, recommend that instead.
+Recommend that the failure message carries the reason and the repair. No source measures such a message.
 When the rule exists but agents ignore it, propose a clearer line, not a second one.
 A new rule is a fork, because the user decides whether to adopt it.
 
@@ -40,6 +41,23 @@ Do not count these as findings:
 - a review finding that the reviewer withdrew or the author disproved
 - a planned failure, such as a new test that fails before the fix
 - a problem that a later commit already solved
+
+## Retirement candidates
+
+A rule can outlive the failure that it was written for.
+One case study replayed past agent failures on a newer model.
+Three of four did not recur, with or without the fix (<https://arxiv.org/html/2610.32578>).
+That study has one repository and three runs for each condition.
+
+Report a retirement candidate when both of these hold:
+
+- A doc, a commit, or a pull request shows that the rule was written for one past failure.
+- The mined range shows no occurrence of that failure.
+
+Return it as a fork. The options are to keep the rule or to replay the original task without it.
+Say that only a replay of the original task can show that the rule is obsolete.
+The mined range cannot show it, because the rule can be the reason that the failure stopped.
+Do not remove the rule, and do not put its removal in the proposed diff.
 
 ## Pull requests
 

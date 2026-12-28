@@ -1,8 +1,8 @@
 # Agent instruction adherence research
 
-Research that was read on 2026-12-28 supports a split by enforcement, not one better instruction file. A rule that a check can express holds when a check encodes it. A rule in prose is context that an agent can set aside. The overall confidence is `speculating`, because each measured effect comes from one preprint with a mechanical rule.
+Research that was read on 2026-12-28 supports a split by enforcement, not one better instruction file. A rule that a check can express holds when a check encodes it. A rule in prose is context that an agent can set aside. The overall confidence is `speculating`, because each measured effect comes from one preprint, and almost every measured rule is mechanical.
 
-This page is the entry point for that evidence. The agents-md skill audits instruction files such as `AGENTS.md`, and this evidence informs it (`skills/agents-md/SKILL.md`). The wiki records what the sources say. It does not record a decision for the skill.
+This page is the entry point for that evidence. The agents-md skill audits instruction files such as `AGENTS.md`, and this evidence informs it (`skills/agents-md/SKILL.md`). These evidence pages record what the sources say. The decisions for the skill are on [agents-md adherence decisions](./agents-md-adherence-decisions.md).
 
 ## How to read the confidence labels
 
@@ -34,7 +34,7 @@ The adherence evidence is split into one page for each question.
 
 ## What no source tests
 
-No source in the adherence research tests a goal, an ethos statement, or an architecture-intent rule against an agent outcome. Every measured rule is mechanical: a marker comment, a forbidden command, an import boundary, or a process step. For a rule that needs judgment, the effect of any technique on these pages is not known.
+No source in the adherence research tests a goal, an ethos statement, or an architecture-intent rule against an agent outcome. Almost every measured rule is mechanical: a marker comment, a forbidden command, an import boundary, or a process step. The canary study is the exception. It includes three rules that need judgment, and it tests no technique on them. For a rule that needs judgment, the effect of any technique on these pages is not known.
 
 ## Conflicts in the evidence
 

@@ -33,6 +33,16 @@ is "project" (a CLAUDE.md or .claude/CLAUDE.md exists) or "local" (only a
 personal CLAUDE.local.md exists). The script cannot see the Project
 instructions setting, so "local" is a warning, not a failure.
 
+Decision records: the script looks in the directory of the checked file for
+docs/adr, docs/adrs, docs/decisions, doc/adr, adr, and decisions. It lists
+each one that is a directory in `decision_dirs`. When one exists and
+AGENTS.md has no pointer to any of them, `decision_pointer_missing` is true
+and the script prints `WARN decision records`. A pointer is a backticked
+path that contains a slash, or a Markdown link target, that equals such a
+directory or lies under it. The path is relative to the directory of the
+checked file. This is a warning and never changes the exit code. The script
+does not report on the wording of a rule.
+
 Exit 0 when every chain is under the byte cap, no mirror has diverged, every
 referenced recipe and path exists, and `claude_shadow` is not "project".
 Exit 1 on a cap breach, on any drift (diverged mirror, missing recipe, or
@@ -41,7 +51,8 @@ missing path), on a "project" shadow, or when the file does not exist.
 (relative to the root), root_marker, lines, byte_cap, cap_breach, near_cap,
 line_warn, headings, justfile, referenced_just_recipes, missing_recipes,
 referenced_paths, missing_paths, mirrors, diverged_mirrors, drift,
-claude_files (relative to the root), claude_shadow, and claude_unverified.
+claude_files (relative to the root), claude_shadow, claude_unverified,
+decision_dirs, and decision_pointer_missing.
 `--self-test` runs embedded fixtures instead of scanning a tree.
 """
 from __future__ import annotations
@@ -49,6 +60,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import posixpath
 import re
 import shutil
 import stat
@@ -78,6 +90,10 @@ BACKTICK_RE = re.compile(r"`([^`\n]+)`")
 JUST_RECIPE_RE = re.compile(r"^just\s+([A-Za-z_][\w-]*)")
 PATH_LIKE_RE = re.compile(r"^[.\w][\w./-]*/[\w./-]*$")
 RECIPE_LINE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*$")
+DECISION_DIR_NAMES = ("docs/adr", "docs/adrs", "docs/decisions", "doc/adr", "adr", "decisions")
+LINK_TARGET_RE = re.compile(r"\]\(\s*<?([^)\s>]+)")
+LINK_DEFINITION_RE = re.compile(r"^ {0,3}\[[^\]\n]+\]:[ \t]*(?:\n[ \t]*)?<?([^\s>]+)>?[ \t]*(?:$|[\"'(])", re.MULTILINE)
+LINK_ESCAPE_RE = re.compile(r"\\([!-/:-@\[-`{-~])")
 
 
 def _find_justfile(start: Path) -> Path | None:
@@ -181,6 +197,29 @@ def _referenced_paths(text: str) -> list[str]:
         if PATH_LIKE_RE.match(candidate):
             paths.append(candidate)
     return paths
+
+
+def _is_dir(path: Path) -> bool:
+    try:
+        return path.is_dir()
+    except OSError:
+        return False
+
+
+def _decision_records(base: Path, text: str) -> tuple[list[str], bool]:
+    """Return the decision directories beside AGENTS.md and whether it names none of them."""
+    dirs = [name for name in DECISION_DIR_NAMES if _is_dir(base / name)]
+    if not dirs:
+        return dirs, False
+    # CODE_SPAN_RE reads multi-backtick spans, and BACKTICK_RE reads a span that a stray backtick hides from it.
+    spans = {match.group(0).strip("`").strip() for match in CODE_SPAN_RE.finditer(text)}
+    spans.update(span.strip() for span in BACKTICK_RE.findall(text))
+    # A link destination can escape punctuation with a backslash. A code span is literal.
+    links = (LINK_ESCAPE_RE.sub(r"\1", target) for target in (*LINK_TARGET_RE.findall(text), *LINK_DEFINITION_RE.findall(text)))
+    targets = (*(span for span in spans if "/" in span), *links)
+    pointers = {posixpath.normpath(target.split("#", 1)[0]) for target in targets}
+    named = any(pointer == name or pointer.startswith(f"{name}/") for pointer in pointers for name in dirs)
+    return dirs, not named
 
 
 def _mirror_status(agents_text: str, mirror_path: Path) -> str:
@@ -343,6 +382,7 @@ def check(agents_path: Path, *, ceiling: Path | None = None) -> dict[str, Any]:
 
     referenced_paths = _referenced_paths(text)
     missing_paths = sorted({p for p in referenced_paths if not (base / p).exists()})
+    decision_dirs, decision_pointer_missing = _decision_records(base, text)
 
     claude_files, claude_shadow, claude_unverified, claude_mirror = _claude_shadow(agents_path, text, ceiling=ceiling)
     mirrors = {name: claude_mirror if name == "CLAUDE.md" else _mirror_status(text, base / name) for name in MIRROR_NAMES}
@@ -376,6 +416,8 @@ def check(agents_path: Path, *, ceiling: Path | None = None) -> dict[str, Any]:
         "claude_files": claude_files,
         "claude_shadow": claude_shadow,
         "claude_unverified": claude_unverified,
+        "decision_dirs": decision_dirs,
+        "decision_pointer_missing": decision_pointer_missing,
     }
 
 
@@ -414,6 +456,8 @@ def _print_report(report: dict[str, Any]) -> None:
         )
     if report["claude_unverified"]:
         print("WARN Claude delivery not verified for one or more external or unreadable files or imports")
+    if report["decision_pointer_missing"]:
+        print(f"WARN decision records in {', '.join(report['decision_dirs'])}: AGENTS.md names none")
     if _failed(report):
         print("RESULT: FAIL")
     else:
@@ -826,7 +870,108 @@ def self_test() -> int:
                 or "FAIL Claude Code: could not verify delivery" not in out):
             failures.append("CLI external root Claude symlink: expected an unverified delivery failure without private details")
 
-    total = 66
+    # Decision records: a WARN, never a failure, when a decision directory exists and AGENTS.md names none.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / ".git").mkdir()
+        agents = _write_fixture(root, "AGENTS.md", "# Agents\n\nKeep one rule.\n")
+        _write_fixture(root, "docs/adr/0001-example.md", "# Example\n")
+        report = check(agents, ceiling=root)
+        if report.get("decision_dirs") != ["docs/adr"] or report.get("decision_pointer_missing") is not True or _failed(report):
+            failures.append("decision records missing pointer: expected one directory, a missing pointer, and no failure")
+        status, out, err = cli(agents)
+        if status != 0 or err or out.count("WARN decision records") != 1 or not out.rstrip().endswith("RESULT: OK"):
+            failures.append("CLI decision records missing pointer: expected one WARN line, RESULT: OK, and exit 0")
+        for label, line in [
+            ("backticked directory", "See `docs/adr/`."),
+            ("backticked record", "Read `./docs/adr/0001-example.md` first."),
+            ("Markdown link", "See the [decision records](docs/adr/#index)."),
+        ]:
+            agents.write_text(f"# Agents\n\n{line}\n", encoding="utf-8")
+            status, out, err = cli(agents, "--json")
+            report = json.loads(out) if out else {}
+            if status != 0 or err or report.get("decision_dirs") != ["docs/adr"] or report.get("decision_pointer_missing") is not False:
+                failures.append(f"CLI decision records {label}: expected a named pointer")
+        if "WARN decision records" in cli(agents)[1]:
+            failures.append("CLI decision records named pointer: expected no WARN line")
+        _write_fixture(root, "decisions/0001-other.md", "# Other\n")
+        report = check(agents, ceiling=root)
+        if report.get("decision_dirs") != ["docs/adr", "decisions"] or report.get("decision_pointer_missing") is not False:
+            failures.append("decision records two directories: expected both listed and one pointer to be enough")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / ".git").mkdir()
+        agents = _write_fixture(root, "AGENTS.md", "# Agents\n\nRecords are in `adr`.\n")
+        _write_fixture(root, "adr/0001-example.md", "# Example\n")
+        report = check(agents, ceiling=root)
+        if report.get("decision_dirs") != ["adr"] or report.get("decision_pointer_missing") is not True or _failed(report):
+            failures.append("decision records bare word: a backticked name without a slash is not a pointer")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / ".git").mkdir()
+        agents = _write_fixture(root, "AGENTS.md", "# Agents\n\nSee `docs/guide.md`.\n")
+        _write_fixture(root, "docs/guide.md", "# Guide\n")
+        _write_fixture(root, "adr", "A file, not a directory.\n")
+        status, out, err = cli(agents, "--json")
+        report = json.loads(out) if out else {}
+        if status != 0 or err or report.get("decision_dirs") != [] or report.get("decision_pointer_missing") is not False:
+            failures.append("CLI no decision directory: expected an empty list and no missing pointer")
+        if "WARN decision records" in cli(agents)[1]:
+            failures.append("CLI no decision directory: expected no WARN line")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / ".git").mkdir()
+        agents = _write_fixture(root, "AGENTS.md", "")
+        _write_fixture(root, "docs/adr/0001-example.md", "# Example\n")
+        if check(agents, ceiling=root).get("decision_pointer_missing") is not True:
+            failures.append("decision records empty AGENTS.md: expected a missing pointer")
+        for label, line, missing in [
+            ("link with a title", 'See [records](docs/adr "Records").', False),
+            ("link in angle brackets", "See [records](<docs/adr/>).", False),
+            ("reference-style link", "See [records][adr].\n\n[adr]: docs/adr/", False),
+            ("pointer after a double-backtick span", "Run ``x`` and then read `docs/adr/`.", False),
+            ("backticked glob", "Records match `docs/adr/*.md`.", False),
+            ("pointer after a stray backtick", "- Press the ` key to open the console.\n- Records are in `docs/adr/`.", False),
+            ("link definition with a title", 'See [records][adr].\n\n[adr]: docs/adr/ "Records"', False),
+            ("prose after a bracketed label", "[note]: docs/adr is where the owner writes.", True),
+            ("link definition on the next line", "See [records][adr].\n\n[adr]:\n  docs/adr/", False),
+            ("prose on the line after a label", "[note]:\ndocs/adr is where the owner writes.", True),
+            ("escaped slash in a link", r"See [records](docs\/adr/).", False),
+            ("escaped slash in a link definition", "See [records][adr].\n\n[adr]: docs\\/adr/", False),
+            ("escaped slash in a code span", r"Records are in `docs\/adr/`.", True),
+            ("prefix collision", "See [old](docs/adr-old/) and [other](docs/adrs/0001.md).", True),
+            ("parent traversal out", "See [guide](docs/adr/../guide.md).", True),
+            ("URL", "See [records](https://example.com/docs/adr).", True),
+        ]:
+            agents.write_text(f"# Agents\n\n{line}\n", encoding="utf-8")
+            if check(agents, ceiling=root).get("decision_pointer_missing") is not missing:
+                failures.append(f"decision records {label}: expected decision_pointer_missing {missing}")
+        nested = _write_fixture(root, "pkg/AGENTS.md", "# Package\n")
+        report = check(nested, ceiling=root)
+        if report.get("decision_dirs") != [] or report.get("decision_pointer_missing") is not False:
+            failures.append("decision records nested AGENTS.md: expected only its own directory to be searched")
+        for name in ("decisions", "adr", "doc/adr", "docs/decisions", "docs/adrs"):
+            (root / name).mkdir(parents=True)
+        expected = ["docs/adr", "docs/adrs", "docs/decisions", "doc/adr", "adr", "decisions"]
+        if check(agents, ceiling=root).get("decision_dirs") != expected:
+            failures.append("decision records six directories: expected all listed in the documented order")
+
+    # No repository marker, so only the decision record lookup reads below docs/.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        agents = _write_fixture(root, "AGENTS.md", "# Agents\n")
+        (root / "docs").mkdir(mode=0)
+        try:
+            check(agents, ceiling=root)
+        except OSError as exc:
+            failures.append(f"decision records unreadable docs: check() raised {type(exc).__name__}")
+        finally:
+            (root / "docs").chmod(0o700)
+
+    total = 96
     print(f"self-test: {total - len(failures)}/{total} passed")
     for failure in failures:
         print(f"FAIL {failure}", file=sys.stderr)

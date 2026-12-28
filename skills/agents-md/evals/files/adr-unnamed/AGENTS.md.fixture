@@ -1,0 +1,4 @@
+# Agent Instructions
+
+- Run `just ci` before handoff.
+- Use Conventional Commits.
