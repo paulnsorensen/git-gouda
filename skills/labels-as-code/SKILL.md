@@ -94,6 +94,8 @@ For drift correction without a human running `gh label create` by hand, copy `as
 
 Copy `assets/labeler.yml` to `.github/labeler.yml` and adapt the path globs to the repo's directory layout — the shipped file is an example, not a fit-all config. Copy `assets/pr-labeler.yml` to `.github/workflows/labeler.yml`; it runs `actions/labeler` with `permissions: contents: read, pull-requests: write` (the minimum the action needs to read changed files and write labels).
 
+**Public repository:** the template uses `pull_request_target`, because `pull_request` gives a read-only token to a pull request from a fork. GitHub blocks that trigger in public repositories unless an Actions event policy allows the workflow file. Without the policy, each run ends as `startup_failure` and no label lands. Tell the user before you copy the template. Merge the workflow to the default branch first, because `/gh-bootstrap` checks the files on that branch. Then use `/gh-bootstrap` to add the policy for `.github/workflows/labeler.yml`, and verify with a new run. If all pull requests come from branches in the same repository, change the trigger to `pull_request` instead. Then no policy is necessary. Sources are in `references/label-scheme.md`.
+
 Verify the pinned SHA before relying on it:
 
 ```bash
@@ -122,7 +124,7 @@ Report what was created, updated, and left alone, and which labels (if any) are 
 - Org-wide label policy reconciled across many repos — use `/safe-settings`
 - Issue forms, PR templates, or other community-health files — use `/oss-hygiene`
 - Deleting labels without the user's explicit, per-label go-ahead
-- Branch protection, merge settings, or release-notes plumbing — use `/gh-bootstrap`
+- Branch protection, merge settings, Actions event policies, or release-notes plumbing — use `/gh-bootstrap`
 
 ## Gotchas
 

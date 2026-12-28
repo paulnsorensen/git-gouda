@@ -1,0 +1,18 @@
+{
+  "id": 72,
+  "name": "allow pull_request_target for metadata-only workflows",
+  "target": "actions",
+  "source_type": "Repository",
+  "source": "example-user/widget",
+  "enforcement": "active",
+  "conditions": {
+    "workflow_path": { "include": [".github/workflows/pr-auto-label.yml"], "exclude": [] }
+  },
+  "rules": [
+    {
+      "type": "restrict_action_events",
+      "parameters": { "allowed_events": ["pull_request_target", "workflow_dispatch"] }
+    }
+  ],
+  "created_at": "2026-12-28T09:00:00Z"
+}

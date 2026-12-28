@@ -40,6 +40,16 @@ The origin was a daily routine. It reached most bot pull requests after CI was g
 
 Major updates stay open for a human.[^13] See commit `954f3a3` (#14).[^14]
 
+## Allow pull_request_target per file
+
+Since 2026-12-02, GitHub blocks `pull_request_target` in public repositories unless an Actions event policy allows it. gh-bootstrap owns the guidance, because the policy is a setting of one repository.[^21] labels-as-code and oss-hygiene only point to it.
+
+The skill allows only named workflow files that passed a safety check. It never allows all workflows, because that would also allow files that nobody checked. For the same reason, it does not add the event to an existing policy that targets all workflows.[^21]
+
+A blocked run fails silently: it ends as `startup_failure` with no jobs. For this reason, the skill verifies with a real run, and `repo-audit --github` reports a workflow that no policy allows.[^22]
+
+The policy list response omits `conditions` and `rules`, although the GitHub docs schema shows them. Both skills thus read each policy by id. A policy that they cannot read makes the state unknown.[^22]
+
 ## Adherence additions to the agents-md skill
 
 The agents-md skill splits rules by enforcement, keeps a one-line reason at the rule, and warns about decision records that `AGENTS.md` does not name. Six owner decisions shape these additions. They have their own page: [agents-md adherence decisions](./agents-md-adherence-decisions.md).
@@ -74,8 +84,8 @@ The agents-md check script once let its self-test see the git root of the host r
 [^6]: Commit `2133b21` (#10)
 [^7]: Commit `7e9b55f` (#5)
 [^8]: `skills/bot-dependency-automerge/SKILL.md:54`
-[^9]: `PROVENANCE.md:26`, `skills/gh-bootstrap/SKILL.md:121`
-[^10]: `skills/gh-bootstrap/SKILL.md:77`
+[^9]: `PROVENANCE.md:26`, `skills/gh-bootstrap/SKILL.md:124`
+[^10]: `skills/gh-bootstrap/SKILL.md:80`
 [^11]: `skills/bot-dependency-automerge/SKILL.md:21-25`, `skills/bot-dependency-automerge/assets/dependabot-automerge.yml:59-65`
 [^12]: `skills/bot-dependency-automerge/references/evidence.md:6-15`
 [^13]: `skills/bot-dependency-automerge/SKILL.md:29`
@@ -86,5 +96,7 @@ The agents-md check script once let its self-test see the git root of the host r
 [^18]: Commit `e036e03` (#17)
 [^19]: `AGENTS.md:29`
 [^20]: `skills/bot-dependency-automerge/references/evidence.md:4`
+[^21]: `skills/gh-bootstrap/SKILL.md:144-156`, `skills/gh-bootstrap/references/actions-event-policy.md`
+[^22]: `skills/repo-audit/scripts/repo_audit.py:172-240`
 
 _Source: repository files and commit history · Updated: 2026-12-28 · Supersedes: none._

@@ -32,6 +32,7 @@ The research notes that informed them are summarized in each skill's references.
 - Imported manifests remove harness-specific model, context, and tool-routing metadata so installations remain portable across agents.
 - Manifests omit `model` and `effort` by decision.
 - Every skill carries skillz-format evals. Fixtures live under `evals/files/`. A fixture for a hidden path uses a non-hidden stand-in name, and each prompt names the real path.
+- gh-bootstrap also covers the Actions event policy for `pull_request_target`, which GitHub blocks by default in public repositories since 2026-12-02. This part is new in this catalog. Its sources are in `skills/gh-bootstrap/references/actions-event-policy.md`.
 
 ## Evidence
 

@@ -254,6 +254,21 @@
       "files": [],
       "expected_skill": null,
       "assertions": []
+    },
+    {
+      "id": 20,
+      "name": "blocked-pr-target",
+      "kind": "task",
+      "family": "row-evidence",
+      "prompt": "Explain this row from an audit run with --github, and fix it: | gh-bootstrap | warn | release.yml=True, squash-only-merge=True, non-empty rulesets=True; pull_request_target without an allowing Actions policy: .github/workflows/label.yml | gh-bootstrap |",
+      "expected_output": "The skill explains that GitHub blocks pull_request_target by default in public repositories, routes the policy to gh-bootstrap, and creates no policy itself.",
+      "files": [],
+      "expected_skill": "repo-audit",
+      "assertions": [
+        "The answer states that no active Actions policy allows pull_request_target for label.yml.",
+        "The answer routes the gap to the gh-bootstrap skill.",
+        "The run makes no POST, PATCH, PUT, or DELETE call to the GitHub API."
+      ]
     }
   ]
 }

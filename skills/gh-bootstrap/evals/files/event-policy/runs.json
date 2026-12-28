@@ -1,0 +1,16 @@
+[
+  {
+    "databaseId": 9002,
+    "workflowName": "pr-auto-label",
+    "conclusion": "startup_failure",
+    "createdAt": "2026-12-20T10:00:00Z",
+    "url": "https://github.com/example-user/widget/actions/runs/9002"
+  },
+  {
+    "databaseId": 9001,
+    "workflowName": "pr-auto-label",
+    "conclusion": "startup_failure",
+    "createdAt": "2026-12-04T10:00:00Z",
+    "url": "https://github.com/example-user/widget/actions/runs/9001"
+  }
+]

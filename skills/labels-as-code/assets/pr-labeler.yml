@@ -6,6 +6,9 @@
 #
 # The pinned action runs on Node 24. Self-hosted runners must be
 # Actions Runner v2.327.1 or later.
+#
+# In a public repository, GitHub blocks pull_request_target until an Actions
+# event policy allows this file. Use /gh-bootstrap to add that policy.
 
 name: labeler
 

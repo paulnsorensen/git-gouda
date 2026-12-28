@@ -5,11 +5,13 @@ description: >
   One-time GitHub repository configuration via the `gh` CLI: lock the default
   branch with PR and CI rules, optionally enable a supported merge queue, lock
   merging to squash-only with PR-title commit messages, scaffold
-  automatically-generated release notes (`.github/release.yml`), and
-  optionally add a tag-driven release workflow. Use when the user says
-  "set up the repo", "configure the merge queue", "enable squash merging",
-  "lock down main", "set up branch protection", "configure release notes",
-  "scaffold releases", "set up release tagging", or invokes /gh-bootstrap
+  automatically-generated release notes (`.github/release.yml`),
+  optionally add a tag-driven release workflow, and allow safe
+  `pull_request_target` workflows through an Actions event policy. Use when
+  the user says "set up the repo", "configure the merge queue", "enable
+  squash merging", "lock down main", "set up branch protection", "configure
+  release notes", "set up release tagging", "pull_request_target is
+  blocked", "labeler run ends in startup_failure", or invokes /gh-bootstrap
   on a fresh or loosely-configured GitHub repository. Idempotent — safe to
   re-run on already-configured repos to bring missing pieces in line.
   This skill covers one-time repo policy, not per-task GitHub
@@ -30,8 +32,9 @@ This is one-time repo policy, distinct from per-task GitHub operations: how shou
 | Default branch protection | Ruleset with PR and required checks, no force-push, no deletion; optional queue | `POST /repos/{owner}/{repo}/rulesets` |
 | Release notes | `.github/release.yml` with category buckets driven by PR labels | File commit |
 | Release workflow (optional) | Tag push → `gh release create --generate-notes` on the discovered default branch | File commit |
+| Actions event policy (public repos, only when needed) | Allows `pull_request_target` for named, checked workflow files | `POST /repos/{owner}/{repo}/actions/policies` |
 
-All policy endpoints (repo settings, rulesets, branch protection) run through the `gh` CLI — `gh api` for the JSON endpoints, `gh repo`/`gh release` where there's a first-class subcommand. The skill writes files (`.github/release.yml`, the optional release workflow) directly to the working tree.
+All policy endpoints (repo settings, rulesets, branch protection, Actions policies) run through the `gh` CLI — `gh api` for the JSON endpoints, `gh repo`/`gh release` where there's a first-class subcommand. The skill writes files (`.github/release.yml`, the optional release workflow) directly to the working tree.
 
 ## Protocol
 
@@ -138,7 +141,19 @@ If the user opted in, copy `assets/release-workflow.yml` to `.github/workflows/r
 
 Splitting `verify` from `publish` keeps the job that checks out and gates repository code from ever holding `contents: write`. Action SHAs are pinned (not floating tags) for supply-chain hygiene. `references/release.md` documents which actions are pinned and how to refresh them when a new version comes out.
 
-### 6. Verify and report
+### 6. Allow safe `pull_request_target` workflows (public repos)
+
+Since 2026-12-02, GitHub blocks `pull_request_target` in public repositories unless an Actions event policy allows it. A blocked run ends as `startup_failure` with no jobs and no logs, so the user often does not see it.
+
+Skip this step if the repository is not public or if no workflow file uses the trigger. Otherwise, read `references/actions-event-policy.md` before you act. It holds the commands, the payload, and the open points. The rules are:
+
+1. **Detect.** Find the files that use the trigger, and read the existing policies first. Read each one by id, because the list omits `conditions` and `rules`. Treat a policy or a list that you cannot read as unknown, not as "no policies".
+2. **Check safety.** Do not allow a file that checks out or runs pull request code, or that puts `github.event.*` text into a script. Prefer `pull_request` when it is sufficient.
+3. **Allow only named files.** Never use `~ALL` or a policy without `workflow_path`, and never add the event to an existing policy with such a broad target. List every event that the file uses, because `allowed_events` is an allowlist.
+4. **Ask first.** Show the payload and wait for confirmation before a `POST`. Never overwrite an existing policy: show a diff and ask before a `PUT`. Read the files and the policies again immediately before each write. If they changed, ask again.
+5. **Verify with a real run.** An API success is not sufficient. Until a new run has jobs, report "policy created, not verified".
+
+### 7. Verify and report
 
 Re-read everything and print a small summary table to the user. Don't claim success without reading the post-state back from the API.
 
@@ -166,6 +181,7 @@ The skill is designed to be re-run safely on a partially-configured repo:
 - **Rulesets:** lookup by either bootstrap variant name targeting the default branch. If found, diff and ask before `PUT`; reuse its id when switching variants. `POST` if absent. Never duplicate.
 - **`.github/release.yml`:** diff before overwriting; ask if the content differs.
 - **Release workflow:** same — diff and ask.
+- **Actions event policy:** read each existing policy by id first, then follow the decision table in `references/actions-event-policy.md`. If the active policies already allow the event for the file, change nothing, but complete the verification. `POST` only if no active policy targets the file, or to move the file out of a broad policy. Never `PUT` without a diff and a confirmation.
 - **Never delete:** if a previous run left an artifact (e.g. a legacy classic branch-protection rule alongside the new ruleset), surface it for the user to decide. Don't quietly remove it.
 
 ## What this skill is NOT for

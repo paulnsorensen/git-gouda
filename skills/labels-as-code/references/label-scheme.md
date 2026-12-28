@@ -62,3 +62,5 @@ Verified for this skill on 2026-09-23: `v7.0.0` at `bf12e9b00b37c5c0ca2b87b79b2d
 - `gh label` manual: <https://cli.github.com/manual/gh_label>
 - `actions/labeler` README: <https://github.com/actions/labeler#readme>
 - `crazy-max/ghaction-github-labeler` README: <https://github.com/crazy-max/ghaction-github-labeler#readme>
+- GitHub Docs, "Securely using pull_request_target" (default block in public repositories): <https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target>
+- GitHub Changelog, 2026-11-02, the announcement of that block: <https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2>

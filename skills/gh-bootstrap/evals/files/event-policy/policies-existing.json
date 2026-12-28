@@ -1,0 +1,15 @@
+{
+  "total_count": 1,
+  "policies": [
+    {
+      "id": 71,
+      "name": "label workflow events",
+      "target": "actions",
+      "source_type": "Repository",
+      "source": "example-user/widget",
+      "enforcement": "active",
+      "created_at": "2026-12-10T09:00:00Z",
+      "updated_at": "2026-12-10T09:00:00Z"
+    }
+  ]
+}
