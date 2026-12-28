@@ -50,9 +50,9 @@ The nearer file wins only on conflict.
   Source: <https://developers.openai.com/codex/guides/agents-md/>
 - Codex review rules belong in the `AGENTS.md` closest to the code that
   they govern. Source: <https://developers.openai.com/codex/guides/agents-md/>
-- The per-directory list above names no `CLAUDE.md`. A repository with a
-  `CLAUDE.md` and no `AGENTS.md` therefore gives Codex no project
-  instructions, unless the user adds `CLAUDE.md` to
+- Codex does not load `CLAUDE.md` by default. Check for an
+  `AGENTS.override.md` and inherited instructions before you conclude
+  that rules are missing. The user can also name `CLAUDE.md` in
   `project_doc_fallback_filenames` (inference from the list, not tested).
   Source: <https://developers.openai.com/codex/guides/agents-md/>
 
@@ -84,10 +84,11 @@ The nearer file wins only on conflict.
   or managed settings. It ignores the setting in project and local settings
   files, so a repository cannot commit it.
   Source: <https://code.claude.com/docs/en/memory>
-- An import uses the `@path/to/import` syntax. The docs define no other
-  form, so a Markdown link to `AGENTS.md` is plain text and loads nothing
-  (inference from the import syntax, not tested). Import parsing skips code
-  spans and fenced code blocks. Imports nest to a maximum of four hops.
+- An import uses the `@path/to/import` syntax. Escape spaces with a backslash.
+  A Markdown link to `AGENTS.md` is not an import (inference from the syntax,
+  not tested). Import parsing skips code spans and fenced code blocks.
+  Imports nest to a maximum of four hops. Claude Code requires user
+  approval for imports outside the project.
   Source: <https://code.claude.com/docs/en/memory>
 - When no file counts, Claude Code reads every `AGENTS.md` and
   `.claude/AGENTS.md` in the working directory and above it at session
@@ -184,9 +185,9 @@ The nearer file wins only on conflict.
 | opencode | yes, as a fallback; early V2 releases did not |
 | Copilot | yes |
 
-Each row follows from the sources in the harness sections above. Report
-this layout as a finding: a harness that reads only `AGENTS.md` gets no
-project instructions.
+Each row follows from the sources in the harness sections above. Report the
+missing `AGENTS.md` as a finding. Codex does not load `CLAUDE.md` by default,
+but it can still load an override or inherited instructions.
 
 ## Where the file lives
 
@@ -219,5 +220,8 @@ project instructions.
 The check script (`../scripts/agents_md_check.py`) enforces the Codex 32
 KiB figure as a hard fail and the ~200-line figure as a soft warning, since
 that is the only harness-documented number with an enforceable exit code.
-It also fails when a `CLAUDE.md` or `.claude/CLAUDE.md` stops Claude Code
-from reading `AGENTS.md`, and warns when only a `CLAUDE.local.md` does.
+It also fails when a project Claude file exists and the script cannot verify
+delivery of `AGENTS.md`. If only a `CLAUDE.local.md` exists and the script
+cannot verify delivery, it warns instead. It does not check user settings.
+It also warns about external paths it encounters or files it tries but
+cannot read. It never reads files outside the checkout.

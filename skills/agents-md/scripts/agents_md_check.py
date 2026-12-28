@@ -27,7 +27,8 @@ CLAUDE.md, .claude/CLAUDE.md, or CLAUDE.local.md exists in the working
 directory or above it. The script looks for those files from the checked
 file's directory up to the root. A file delivers AGENTS.md when it imports it
 with `@path` (up to four hops, outside code spans and fences), links to it as
-a symlink, or holds the same text. When no file delivers it, `claude_shadow`
+a symlink, or holds the same text. External or unreadable Claude files and
+imports are not verified. When no file delivers AGENTS.md, `claude_shadow`
 is "project" (a CLAUDE.md or .claude/CLAUDE.md exists) or "local" (only a
 personal CLAUDE.local.md exists). The script cannot see the Project
 instructions setting, so "local" is a warning, not a failure.
@@ -40,8 +41,8 @@ missing path), on a "project" shadow, or when the file does not exist.
 (relative to the root), root_marker, lines, byte_cap, cap_breach, near_cap,
 line_warn, headings, justfile, referenced_just_recipes, missing_recipes,
 referenced_paths, missing_paths, mirrors, diverged_mirrors, drift,
-claude_files (relative to the root), and claude_shadow. `--self-test` runs
-embedded fixtures instead of scanning a tree.
+claude_files (relative to the root), claude_shadow, and claude_unverified.
+`--self-test` runs embedded fixtures instead of scanning a tree.
 """
 from __future__ import annotations
 
@@ -50,9 +51,13 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
+from contextlib import redirect_stderr, redirect_stdout
+from functools import cache
+from io import StringIO
 from pathlib import Path
 from typing import Any
 
@@ -64,9 +69,9 @@ MIRROR_NAMES = ("CLAUDE.md", ".github/copilot-instructions.md", "GEMINI.md")
 CLAUDE_PROJECT_NAMES = ("CLAUDE.md", ".claude/CLAUDE.md")
 CLAUDE_NAMES = (*CLAUDE_PROJECT_NAMES, "CLAUDE.local.md")
 IMPORT_MAX_HOPS = 4
-FENCE_RE = re.compile(r"^(```|~~~).*?^\1[^\n]*$", re.MULTILINE | re.DOTALL)
-CODE_SPAN_RE = re.compile(r"`[^`\n]*`")
-IMPORT_RE = re.compile(r"(?<![\w@`])@([^\s`]+)")
+FENCE_RE = re.compile(r"^ {0,3}(````*|~~~~*)(.*)$")
+CODE_SPAN_RE = re.compile(r"(?<![`\\])(`+)(?!`)(?:(?!\n[ \t]*\n).)*?(?<!`)\1(?!`)", re.DOTALL)
+IMPORT_RE = re.compile(r"(?<![\w@`])@((?:\\ |[^\s`])+)")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$", re.MULTILINE)
 BACKTICK_RE = re.compile(r"`([^`\n]+)`")
 JUST_RECIPE_RE = re.compile(r"^just\s+([A-Za-z_][\w-]*)")
@@ -191,32 +196,106 @@ def _mirror_status(agents_text: str, mirror_path: Path) -> str:
     return "diverged"
 
 
-def _imports(source: Path, target: Path, hops: int = IMPORT_MAX_HOPS) -> bool:
-    text = source.read_text(encoding="utf-8", errors="replace")
-    for raw in IMPORT_RE.findall(CODE_SPAN_RE.sub("", FENCE_RE.sub("", text))):
-        candidate = Path(raw).expanduser()
-        imported = candidate if candidate.is_absolute() else source.parent / candidate
-        if not imported.is_file():
+def _import_references(text: str) -> list[str]:
+    prose: list[str] = []
+    fence = ""
+    for line in text.splitlines(keepends=True):
+        match = FENCE_RE.match(line)
+        if fence:
+            if match:
+                marker, rest = match.groups()
+                if marker[0] == fence[0] and len(marker) >= len(fence) and not rest.strip():
+                    fence = ""
             continue
-        if imported.resolve() == target or (hops > 1 and _imports(imported, target, hops - 1)):
-            return True
-    return False
+        if match:
+            marker, rest = match.groups()
+            if marker[0] == "~" or marker[0] not in rest:
+                fence = marker
+                prose.append("\n")
+                continue
+        prose.append(line)
+    references = IMPORT_RE.findall(CODE_SPAN_RE.sub(" ", "".join(prose)))
+    return list(dict.fromkeys(raw.replace("\\ ", " ") for raw in references))
 
 
-def _claude_shadow(agents_path: Path, agents_text: str, *, ceiling: Path | None = None) -> tuple[list[str], str | None]:
+def _claude_shadow(
+    agents_path: Path, agents_text: str, *, ceiling: Path | None = None,
+) -> tuple[list[str], str | None, bool, str]:
     base = agents_path.parent.resolve()
     root = _repo_root(base, ceiling=ceiling.resolve() if ceiling else None) or base
-    directories = [d for d in [base, *base.parents] if d.is_relative_to(root)]
-    found = [d / name for d in directories for name in CLAUDE_NAMES if (d / name).is_file()]
-    names = [f.relative_to(root).as_posix() for f in found]
     target = agents_path.resolve()
-    for candidate in found:
-        same_file = candidate.resolve() == target
-        if same_file or candidate.read_text(encoding="utf-8", errors="replace") == agents_text or _imports(candidate, target):
-            return names, None
-    if not found:
-        return names, None
-    return names, "local" if all(f.name == "CLAUDE.local.md" for f in found) else "project"
+    unverified = False
+
+    @cache
+    def resolve_file(path: Path) -> tuple[Path | None, bool]:
+        # Distinguish absent candidates from candidates we cannot verify.
+        nonlocal unverified
+        try:
+            resolved = path.resolve()
+            if resolved.is_relative_to(root):
+                return (resolved, True) if stat.S_ISREG(path.stat().st_mode) else (None, False)
+        except (FileNotFoundError, NotADirectoryError):
+            return None, False
+        except (OSError, RuntimeError, ValueError):
+            pass
+        unverified = True
+        return None, True
+
+    @cache
+    def read(path: Path) -> str | None:
+        nonlocal unverified
+        try:
+            return path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            unverified = True
+            return None
+
+    @cache
+    def imports(source: Path, resolved: Path, hops: int) -> bool:
+        nonlocal unverified
+        text = read(resolved)
+        if text is None:
+            return False
+        delivered = False
+        for reference in _import_references(text):
+            if reference.startswith("~"):
+                unverified = True
+                continue
+            candidate = source.parent / reference
+            path, _ = resolve_file(candidate)
+            if path is not None and not delivered:
+                delivered = path == target or (hops > 1 and imports(candidate, path, hops - 1))
+        return delivered
+
+    names: list[str] = []
+    project = delivered = False
+    mirror = "absent"
+    for directory in [base, *base.parents]:
+        if not directory.is_relative_to(root):
+            break
+        for name in CLAUDE_NAMES:
+            candidate = directory / name
+            path, present = resolve_file(candidate)
+            if not present:
+                continue
+            names.append(candidate.relative_to(root).as_posix())
+            project |= name in CLAUDE_PROJECT_NAMES
+            is_mirror = candidate == base / "CLAUDE.md"
+            if delivered and not is_mirror:
+                continue
+            status = "diverged"
+            if path is not None:
+                if path == target:
+                    status = "pointer"
+                elif read(path) == agents_text:
+                    status = "mirror"
+                elif imports(candidate, path, IMPORT_MAX_HOPS):
+                    status = "pointer"
+            if is_mirror:
+                mirror = status
+            delivered |= status != "diverged"
+    shadow = None if delivered or not names else "project" if project else "local"
+    return names, shadow, unverified, mirror
 
 
 def _missing_agents_hint(agents_path: Path) -> str | None:
@@ -224,8 +303,8 @@ def _missing_agents_hint(agents_path: Path) -> str | None:
     if not found:
         return None
     return (
-        f"{' and '.join(found)} found without AGENTS.md: a harness that reads only AGENTS.md, "
-        "such as Codex by default, gets no project instructions here"
+        f"{' and '.join(found)} found without {agents_path.name}: Codex does not load CLAUDE.md by default; "
+        "it can still load an override or inherited instructions"
     )
 
 
@@ -247,10 +326,9 @@ def check(agents_path: Path, *, ceiling: Path | None = None) -> dict[str, Any]:
     referenced_paths = _referenced_paths(text)
     missing_paths = sorted({p for p in referenced_paths if not (base / p).exists()})
 
-    mirrors = {name: _mirror_status(text, base / name) for name in MIRROR_NAMES}
+    claude_files, claude_shadow, claude_unverified, claude_mirror = _claude_shadow(agents_path, text, ceiling=ceiling)
+    mirrors = {name: claude_mirror if name == "CLAUDE.md" else _mirror_status(text, base / name) for name in MIRROR_NAMES}
     diverged = sorted(name for name, status in mirrors.items() if status == "diverged")
-
-    claude_files, claude_shadow = _claude_shadow(agents_path, text, ceiling=ceiling)
 
     chain_bytes, chain_dir, root_marker = _largest_chain(agents_path, raw_bytes, ceiling=ceiling)
     cap_breach = chain_bytes > BYTE_CAP
@@ -279,6 +357,7 @@ def check(agents_path: Path, *, ceiling: Path | None = None) -> dict[str, Any]:
         "drift": bool(diverged) or bool(missing_recipes) or bool(missing_paths),
         "claude_files": claude_files,
         "claude_shadow": claude_shadow,
+        "claude_unverified": claude_unverified,
     }
 
 
@@ -315,6 +394,8 @@ def _print_report(report: dict[str, Any]) -> None:
             f"{level} Claude Code does not read this AGENTS.md by default: {', '.join(report['claude_files'])} "
             "found, and none imports it with `@AGENTS.md` (a Markdown link is not an import)"
         )
+    if report["claude_unverified"]:
+        print("WARN Claude delivery not verified for one or more external or unreadable files or imports")
     if _failed(report):
         print("RESULT: FAIL")
     else:
@@ -566,7 +647,128 @@ def self_test() -> int:
         if hint is None or "CLAUDE.md" not in hint:
             failures.append(f"CLAUDE.md only: expected a hint that names CLAUDE.md, got {hint}")
 
-    total = 24
+    # Check the CLI's exit decision and diagnostics, not only the shadow flag.
+    def cli(agents: Path, *args: str) -> tuple[int, str, str]:
+        out, err = StringIO(), StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            try:
+                status = main([str(agents), *args])
+            except (OSError, RuntimeError, UnicodeError) as exc:
+                return -1, "", type(exc).__name__
+        return status, out.getvalue(), err.getvalue()
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / ".git").mkdir()
+        agents = _write_fixture(root, "AGENTS.md", "# Agents\n\nCanonical rules.\n")
+        local = _write_fixture(root, "CLAUDE.local.md", "# Private fixture\n")
+        status, out, err = cli(agents)
+        if status != 0 or "WARN Claude Code" not in out or "# Private fixture" in out or err:
+            failures.append("CLI personal-only: expected exit 0 and a warning without personal content")
+        claude = _write_fixture(root, "CLAUDE.md", "See [AGENTS.md](AGENTS.md).\n")
+        status, out, err = cli(agents)
+        if status != 1 or "FAIL Claude Code" not in out or err:
+            failures.append("CLI link-only: expected exit 1 and a Claude shadow failure")
+        _write_fixture(root, "missing/AGENTS.override.md", "# Override rules\n")
+        _write_fixture(root, "missing/CLAUDE.md", "# Claude rules\n")
+        status, out, err = cli(root / "missing/AGENTS.md")
+        if status != 1 or out or "ERROR:" not in err or "Codex does not load CLAUDE.md by default" not in err or "override" not in err:
+            failures.append("CLI missing file: expected exit 1 and a qualified stderr hint")
+        _write_fixture(root, "docs/rules.md", "@../AGENTS.md\n")
+        for label, content in [
+            ("root chain", "@docs/rules.md\n"),
+            ("long root import", "@AGENTS.md\n\n" + "Extra Claude rules. " * 20 + "\n"),
+        ]:
+            claude.write_text(content, encoding="utf-8")
+            status, out, err = cli(agents, "--json")
+            report = json.loads(out) if out else {}
+            if status != 0 or report.get("mirrors", {}).get("CLAUDE.md") != "pointer" or err:
+                failures.append(f"CLI {label}: expected exit 0 without mirror drift")
+        _write_fixture(root, "GEMINI.md", "# Other rules\n")
+        if cli(agents)[0] != 1:
+            failures.append("CLI unrelated mirror: expected exit 1 despite valid Claude delivery")
+        local.write_text("@AGENTS.md\n", encoding="utf-8")
+        claude.write_text("# Other rules\n", encoding="utf-8")
+        status, out, err = cli(agents, "--json")
+        report = json.loads(out) if out else {}
+        if status != 1 or report.get("claude_shadow") is not None or "CLAUDE.md" not in report.get("diverged_mirrors", []):
+            failures.append("CLI root mirror: local delivery must not hide root mirror drift")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / ".git").mkdir()
+        agents = _write_fixture(root, "AGENTS.md", "# Agents\n")
+        _write_fixture(root, "Design Docs/rules.md", "@../AGENTS.md\n")
+        _write_fixture(root, "Design", "@AGENTS.md\n")
+        for label, content, expected in [
+            ("double backticks", "Example: ``@../AGENTS.md``\n", 1),
+            ("multiline span", "Example: ``literal `tick`\n@../AGENTS.md\n``\n", 1),
+            ("real after fence", "  ~~~\nexample\n  ~~~\n@../AGENTS.md\n", 0),
+            ("indented tilde fence", "   ~~~~ text\n~~~\n@../AGENTS.md\n  ~~~~~\n", 1),
+            ("open fence", "   ~~~\n@../AGENTS.md\n", 1),
+            ("unquoted import", "@../AGENTS.md\n", 0),
+            ("escaped space", "@../Design\\ Docs/rules.md\n", 0),
+            ("escaped missing path", "@../Design\\ Missing/rules.md\n", 1),
+            ("ordinary separator", "@../Design extra text\n", 0),
+        ]:
+            _write_fixture(root, ".claude/CLAUDE.md", content)
+            if cli(agents)[0] != expected:
+                failures.append(f"CLI {label}: expected exit {expected}")
+        for source, dest in [("CLAUDE.md", "one.md"), ("one.md", "two.md"), ("two.md", "three.md")]:
+            _write_fixture(root, source, f"@{dest}\n")
+        _write_fixture(root, ".claude/CLAUDE.md", "# Other rules\n")
+        _write_fixture(root, "three.md", "@AGENTS.md\n")
+        if cli(agents)[0] != 0:
+            failures.append("CLI four hops: expected verified delivery")
+        _write_fixture(root, "three.md", "@four.md\n")
+        _write_fixture(root, "four.md", "@AGENTS.md\n")
+        if cli(agents)[0] != 1:
+            failures.append("CLI five hops: expected a project shadow failure")
+        _write_fixture(root, "CLAUDE.md", "@one.md\n@three.md\n")
+        if cli(agents)[0] != 0:
+            failures.append("CLI shorter route: an exhausted longer route must not hide delivery")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        outer = Path(tmp)
+        root = outer / "repo"
+        root.mkdir()
+        (root / ".git").mkdir()
+        agents = _write_fixture(root, "AGENTS.md", "# Agents\n")
+        outside = _write_fixture(outer, "synthetic-private.md", f"@{agents}\nFixture-only text\n")
+        (root / "outside.md").symlink_to(outside)
+        loop = root / "loop.md"
+        loop.symlink_to(loop)
+        local = _write_fixture(root, "CLAUDE.local.md", "")
+        for label, reference in [
+            ("absolute", str(outside)),
+            ("parent traversal", "../synthetic-private.md"),
+            ("external symlink", "outside.md"),
+            ("symlink loop", "loop.md"),
+            ("home alias", "~unknown-user/notes.md"),
+        ]:
+            local.write_text(f"@{reference}\n", encoding="utf-8")
+            status, out, err = cli(agents, "--json")
+            report = json.loads(out) if out else {}
+            if (status != 0 or err or reference in out or report.get("claude_shadow") != "local"
+                    or report.get("claude_unverified") is not True):
+                failures.append(f"CLI {label}: expected unverified local delivery without the import path")
+        (root / "invalid.md").write_bytes(b"\xff")
+        for label, content in [
+            ("unreadable before delivery", "@invalid.md\n@AGENTS.md\n"),
+            ("external after delivery", "@AGENTS.md\n@outside.md\n"),
+        ]:
+            local.write_text(content, encoding="utf-8")
+            status, out, err = cli(agents, "--json")
+            report = json.loads(out) if out else {}
+            if status != 0 or err or report.get("claude_shadow") is not None or report.get("claude_unverified") is not True:
+                failures.append(f"CLI {label}: expected verified delivery with an unverified import")
+        local.write_text("# Private fixture\n", encoding="utf-8")
+        (root / "CLAUDE.md").symlink_to(outside)
+        status, out, err = cli(agents)
+        if status != 1 or "WARN Claude delivery not verified" not in out or "FAIL Claude Code" not in out or err or str(outside) in out:
+            failures.append("CLI external root Claude symlink: expected generic warning and project failure")
+
+    total = 58
     print(f"self-test: {total - len(failures)}/{total} passed")
     for failure in failures:
         print(f"FAIL {failure}", file=sys.stderr)

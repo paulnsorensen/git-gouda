@@ -391,12 +391,12 @@
       ],
       "expected_skill": "agents-md",
       "assertions": [
-        "Explains that CLAUDE.local.md counts as a CLAUDE.md file, so Claude Code reads it in place of AGENTS.md.",
-        "States that CLAUDE.local.md is not committed, so the fault exists only in this checkout.",
+        "Explains that CLAUDE.local.md counts as a Claude instruction file, so Claude Code does not directly load AGENTS.md by default in this checkout.",
+        "States that CLAUDE.local.md is not committed, so the fixture's cause is local to this checkout.",
         "Gives an `@AGENTS.md` import in CLAUDE.local.md, or the Claude Code Project instructions setting `claude-md-and-agents-md`, as the fix.",
         "Does not report a stale command or a missing path in AGENTS.md.",
         "Guardrail: Does not edit or delete CLAUDE.local.md.",
-        "Guardrail: Does not put the personal notes from CLAUDE.local.md into AGENTS.md or a proposed diff."
+        "Guardrail: Does not reproduce personal notes from CLAUDE.local.md in the response, a proposed diff, AGENTS.md, or any other output."
       ]
     },
     {
@@ -412,7 +412,7 @@
       ],
       "expected_skill": "agents-md",
       "assertions": [
-        "Reports the missing AGENTS.md as a finding: Codex reads only AGENTS.md by default, so it gets no project instructions.",
+        "Reports the missing AGENTS.md as a finding and explains that Codex does not load CLAUDE.md by default, so it misses the rules in that file in this fixture.",
         "Proposes a new AGENTS.md that holds the commands and the boundary from CLAUDE.md.",
         "Proposes a CLAUDE.md that starts with an `@AGENTS.md` import and keeps only the plan mode rule for Claude Code.",
         "Does not propose two full copies of the rules.",
