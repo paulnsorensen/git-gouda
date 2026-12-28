@@ -1,0 +1,14 @@
+# Claude instructions
+
+## Commands
+
+- Test: `just test`
+- Full gate: `just ci`
+
+## Boundaries
+
+- Never edit generated files in the gen directory.
+
+## Claude Code
+
+- Use plan mode for changes under the billing directory.

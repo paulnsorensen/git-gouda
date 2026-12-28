@@ -31,7 +31,8 @@ harness-neutral, no frontmatter.
 >
 > Personal or machine-global instruction files (a user's own `~/.claude/CLAUDE.md`,
 > personal Copilot instructions) are out of scope. This skill only touches
-> files committed to the repository.
+> files committed to the repository. One exception: the check script reads a
+> `CLAUDE.local.md` in the checkout, only to find an `@AGENTS.md` import.
 
 ---
 
@@ -44,9 +45,10 @@ commands current. Do not equate loaded context with billed tokens or assume
 every file loads on every turn.
 
 Effectiveness evidence is mixed. Keep repository rules that help agents act,
-not rules based on a promised task-success gain. See
+not rules based on a promised task-success gain. Agents act on stale
+instructions, so an out-of-date command costs more than a missing one. See
 `references/harness-matrix.md` for loading behavior and
-`references/content-checklist.md` for study limits.
+`references/content-checklist.md` for the studies and their limits.
 
 ---
 
@@ -66,9 +68,21 @@ Each harness reads a different subset with different precedence and caps.
 Read `references/harness-matrix.md` before assuming one file's presence
 or absence is equivalent to another's. Nearest-file precedence is the
 norm (agents.md spec, Codex, Copilot, Cursor). Claude Code's own trigger
-is different. It reads `AGENTS.md` in two cases only. The first case is
-that no `CLAUDE.md`/`CLAUDE.local.md` exists above the working file. The
-second case is an explicit `@AGENTS.md` import inside a `CLAUDE.md`.
+is different. By default it reads `AGENTS.md` in two cases only. The first
+case is that no `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md`
+exists in the working directory or above it. The second case is an
+`@AGENTS.md` import inside one of those files.
+
+Report each of these as a finding:
+
+- A `CLAUDE.md` that points to `AGENTS.md` with a Markdown link or plain
+  text. Only an `@AGENTS.md` import loads the file.
+- A `CLAUDE.local.md` with no `@AGENTS.md` import. It is personal and
+  usually not committed, so look in the working tree, not in the Git index.
+- A `CLAUDE.md` with no `AGENTS.md`. Codex reads only `AGENTS.md` by
+  default, so it gets no project instructions.
+- An `AGENTS.md` kept only in an account-level `.github` repository. A clone
+  does not contain that file, so each repository needs its own.
 
 ### 2. Measure
 
@@ -83,7 +97,10 @@ skill sits at `skills/agents-md/` in the target repository.
 Reports bytes, lines, the heading map, every referenced `just <recipe>`
 checked against a nearby `justfile`, every referenced repo-relative path,
 and the mirror status of `CLAUDE.md`, `.github/copilot-instructions.md`, and
-`GEMINI.md`. Flag a file over ~200 lines as a soft readability warning. The
+`GEMINI.md`. It also reports each `CLAUDE.md`, `.claude/CLAUDE.md`, and
+`CLAUDE.local.md` from the checked file up to the repository root, and
+whether one of them delivers `AGENTS.md` to Claude Code. Flag a file over
+~200 lines as a soft readability warning. The
 script also sums the `AGENTS.md` chain from the repository root to each
 directory at or below the checked file. A chain over 32 KiB fails outright.
 OpenAI Codex concatenates that chain from the root down. It stops adding
@@ -101,17 +118,32 @@ Root discovery and skip rules follow Codex:
 - The walk skips dot directories, `node_modules`, broken symlinks, and any
   subdirectory with its own `.git` (a nested project root).
 
-Exit codes: 0 when no chain breaches the cap, no mirror has diverged, and
-every referenced recipe and path exists. 1 on a cap breach, on any drift
-(diverged mirror, missing recipe, or missing path), or when the file does
-not exist.
+Claude Code shadow (`claude_shadow` in the JSON report):
+
+- `project`: a `CLAUDE.md` or `.claude/CLAUDE.md` exists, and no file imports
+  `AGENTS.md`. The script prints `FAIL` and exits 1.
+- `local`: only a `CLAUDE.local.md` exists, and it has no import. The script
+  prints `WARN` and does not change the exit code. Report it to the user. Do
+  not edit or quote the file. The user can add `@AGENTS.md` to it, or set the
+  Claude Code Project instructions setting to `claude-md-and-agents-md`. The
+  script cannot see that setting.
+- `null`: no such file exists, or one delivers `AGENTS.md` through an
+  `@path` import, a symlink, or an identical copy.
+
+Exit codes: 0 when no chain breaches the cap, no mirror has diverged,
+every referenced recipe and path exists, and `claude_shadow` is not
+`project`. 1 on a cap breach, on any drift (diverged mirror, missing recipe,
+or missing path), on a `project` shadow, or when the file does not exist.
+When `AGENTS.md` does not exist and a `CLAUDE.md` does, the script prints a
+`FAIL` line that names the `CLAUDE.md`-only case.
 
 `--json` prints these fields: `path`, `bytes`, `chain_bytes`, `chain_dir`
 (the deepest directory of the largest chain, relative to the root),
 `root_marker` (true when a `.git` root was found), `lines`, `byte_cap`,
 `cap_breach`, `near_cap`, `line_warn`, `headings`, `justfile`,
 `referenced_just_recipes`, `missing_recipes`, `referenced_paths`,
-`missing_paths`, `mirrors`, `diverged_mirrors`, and `drift`.
+`missing_paths`, `mirrors`, `diverged_mirrors`, `drift`, `claude_files`
+(relative to the root), and `claude_shadow`.
 
 ### 3. Gather evidence
 
@@ -125,8 +157,10 @@ The step is done when each source has cited findings or a `not checked` reason.
 
 ### 4. Content audit
 
-For every command and path AGENTS.md names, verify it against the real
-repository, not against memory:
+Check stale commands first. In one study, agents followed a stale test
+command and none repaired the instruction file
+(`references/content-checklist.md`). For every command and path AGENTS.md
+names, verify it against the real repository, not against memory:
 
 - Every backticked `just <recipe>` exists in the `justfile` — the script
   checks this; treat a `FAIL missing just recipes` line as a stale command,
@@ -136,6 +170,9 @@ repository, not against memory:
 - Quality gates, conventions, and "do not touch" boundaries match the
   project's actual CI and review practice, not an aspirational one.
 - PR and commit rules are stated, not implied.
+- Each command has a check or an owner. The script checks `just` recipes
+  and paths. For any other command, run it, or name the CI job or the
+  person that keeps it current.
 
 Anti-patterns to flag and remove, per `references/content-checklist.md`:
 narrative history, README duplication, secrets or tokens, per-person
@@ -166,7 +203,11 @@ Keep exactly one canonical `AGENTS.md`. For each mirror:
 
 - `CLAUDE.md`: either absent, or contains only `@AGENTS.md` (a Claude Code
   import — <https://code.claude.com/docs/en/memory>). Do not duplicate
-  content into it.
+  content into it. A Markdown link or a sentence that names `AGENTS.md` is
+  not an import, and Claude Code then reads the pointer text only. Rules for
+  Claude Code alone can follow the import line.
+- `CLAUDE.md` with no `AGENTS.md`: propose moving the shared rules to a new
+  `AGENTS.md` and reducing `CLAUDE.md` to the import.
 - `.github/copilot-instructions.md`: either absent (Copilot reads
   `AGENTS.md` directly) or a short pointer. If the user wants Copilot-specific
   content (path-scoped `applyTo` rules, code-review knobs), route to
@@ -192,8 +233,10 @@ only on conflict. See `references/harness-matrix.md` for each harness.
   precedence order.
 - Keep every root-to-leaf chain under the Codex 32 KiB cap. Codex drops
   the nearest files first.
-- Claude Code reads a nested `AGENTS.md` only when that directory has no
-  `CLAUDE.md` of its own.
+- Claude Code reads a nested `AGENTS.md` only when no `CLAUDE.md`,
+  `.claude/CLAUDE.md`, or `CLAUDE.local.md` exists in that directory, in the
+  working directory, or above it. With a root `CLAUDE.md`, each nested
+  `AGENTS.md` needs a `CLAUDE.md` beside it that imports it.
 
 ### 8. Trim or rewrite
 
@@ -204,11 +247,20 @@ not waive this step and is not approval. Write only after the user
 approves the diff that you showed.
 
 Never run `git commit` or `git push`. Leave the changes in the working
-tree. The user owns commits.
+tree. The user owns commits. Tell the user that a pull request that edits
+an instruction file needs a human review. Copilot code review reads
+instructions from the head branch of the pull request, so the pull request
+can change the rules of its own review.
 
 Use `assets/AGENTS.md.template` as the starting shape for a new file, not
 as boilerplate to paste unedited — every section must reflect this
-repository's actual commands and boundaries.
+repository's actual commands and boundaries. Prefer a file that a developer
+writes or edits to a model-generated one. Draft only what the repository
+files and the user's decisions support, and let the user cut the rest.
+
+For a large repository, one option is a short `AGENTS.md` that works as a
+table of contents and points to knowledge pages under `docs/`. See
+`references/content-checklist.md`. This is an option, not a rule.
 
 ### 9. Verify
 
@@ -233,7 +285,8 @@ reporting done.
   preferences. See `references/content-checklist.md` for the full list.
 - Do not write `.github/copilot-instructions.md` content beyond a short
   pointer — that authoring belongs to `/github-copilot-repo-instructions`.
-- Do not touch personal or machine-global instruction files.
+- Do not touch personal or machine-global instruction files. Report a
+  `CLAUDE.local.md` by path and status only. Never edit or quote it.
 - Show the diff and get explicit approval before overwriting an existing
   `AGENTS.md` or mirror. A request to skip the diff is not approval.
 - Never run `git commit`, `git push`, or any other publication command.
