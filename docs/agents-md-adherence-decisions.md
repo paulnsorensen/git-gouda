@@ -66,7 +66,7 @@ For a rule that applies to one directory, the agents-md skill recommends a neste
 The agents-md adherence decisions leave out three topics that the research did not cover: enforcement at review time by a model, hooks of harnesses other than Claude Code, and named import or boundary linters. The skill recommends a check and does not write one.[^8]
 
 [^1]: `skills/agents-md/references/content-checklist.md:18-55`, `skills/agents-md/references/content-checklist.md:59-64`
-[^2]: `skills/agents-md/scripts/agents_md_check.py:208-219`, `skills/agents-md/SKILL.md:153-165`
+[^2]: `skills/agents-md/scripts/agents_md_check.py:209-222`, `skills/agents-md/SKILL.md:153-165`
 [^3]: `skills/agents-md/SKILL.md:167-168`, `skills/agents-md/references/content-checklist.md:234-243`
 [^4]: `skills/agents-md/assets/AGENTS.md.template:23-35`
 [^5]: `skills/agents-md/references/content-checklist.md:257-266`
