@@ -86,8 +86,12 @@ Report each of these as a finding:
 
 ### 2. Measure
 
+For each audited file, set `AGENTS_MD_PATH` to its path, including nested paths.
+Use `AGENTS.md` for the default file in the current directory. Keep each path
+for step 9.
+
 ```bash
-python3 "$AGENTS_MD_CHECK" [path/to/AGENTS.md]
+python3 "$AGENTS_MD_CHECK" "$AGENTS_MD_PATH"
 ```
 
 Resolve `AGENTS_MD_CHECK` from the loaded `SKILL.md` directory
@@ -126,15 +130,17 @@ Claude Code shadow (`claude_shadow` in the JSON report):
 - `local`: only an applicable `CLAUDE.local.md` exists, and the check cannot
   verify delivery. The script prints `WARN` and does not change the exit code.
   Report only the path and status. Do not edit or quote the file. The user can
-  add `@AGENTS.md` to it or set the Claude Code Project instructions setting
-  to `claude-md-and-agents-md`.
+  add an import relative to the Claude file: `@AGENTS.md` only for a sibling,
+  or `@pkg/AGENTS.md` for a nested file when importing from the root. The user
+  can also set the Claude Code Project instructions setting to
+  `claude-md-and-agents-md`.
 - `null`: no applicable Claude file exists, or one delivers `AGENTS.md`
   through an `@path` import, a symlink, or an identical copy.
 
-The check verifies delivery inside the checkout, not the user's settings.
-It follows imports up to four hops, supports backslash-escaped spaces,
-and ignores imports in Markdown code spans and fenced code blocks.
-It never reads files outside the checkout. For external paths it encounters
+The Claude delivery check does not inspect user settings. It follows imports
+up to four hops, supports backslash-escaped spaces, and ignores imports in
+Markdown code spans and fenced code blocks. For Claude delivery checks, it
+never reads files outside the checkout. For external paths it encounters
 or files it tries but cannot read, it sets `claude_unverified` to true and
 prints a generic `WARN`. This warning does not change the exit code or
 replace the shadow result.
@@ -279,11 +285,13 @@ changed or added in the audit. Check side effects before execution. Get
 explicit approval for destructive operations or changes to GitHub settings.
 Report commands you cannot verify safely as `not checked` with the reason.
 
-Run both checker commands. Both must exit 0.
+Run the checker self-test once. Then set `AGENTS_MD_PATH` to each path kept
+from step 2 and run the second command for every audited file. Every check
+must exit 0.
 
 ```bash
 python3 "$AGENTS_MD_CHECK" --self-test
-python3 "$AGENTS_MD_CHECK"
+python3 "$AGENTS_MD_CHECK" "$AGENTS_MD_PATH"
 ```
 
 ---

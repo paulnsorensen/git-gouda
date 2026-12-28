@@ -222,6 +222,7 @@ KiB figure as a hard fail and the ~200-line figure as a soft warning, since
 that is the only harness-documented number with an enforceable exit code.
 It also fails when a project Claude file exists and the script cannot verify
 delivery of `AGENTS.md`. If only a `CLAUDE.local.md` exists and the script
-cannot verify delivery, it warns instead. It does not check user settings.
-It also warns about external paths it encounters or files it tries but
-cannot read. It never reads files outside the checkout.
+cannot verify delivery, it warns instead. The Claude delivery check does not
+inspect user settings. It warns about external paths it encounters or files it
+tries but cannot read. For Claude delivery checks, the script never reads
+files outside the checkout.

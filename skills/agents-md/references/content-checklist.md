@@ -63,8 +63,9 @@ preprints below use different benchmarks and methods:
 - A Codex study using `gpt-5.2-codex` on 124 pull requests in 10 repositories
   associates `AGENTS.md` with 28.64% lower median runtime and 16.58% fewer
   output tokens. Comparable completion rests on a manual sanity check; the
-  study does not establish semantic correctness or PR equivalence. It
-  measures time and output tokens, not total cost.
+  study does not establish semantic correctness or PR equivalence. It reports
+  runtime, input tokens, cached input tokens, output tokens, and total tokens,
+  not monetary cost.
   Source: <https://arxiv.org/html/2601.20404v2> (30 March 2026).
 - In the ETH Zurich and LogicStar.ai study, LLM-generated context files
   raised mean inference cost by 20% on SWE-bench Lite and 23% on CTXbench,
@@ -81,12 +82,12 @@ preprints below use different benchmarks and methods:
   correctness on either agent", within a bound of 10 to 15 points. This
   page cites the abstract only.
   Source: <https://arxiv.org/abs/2607.27250> (28 July 2026).
-- Agents act on stale instructions. With a stale test command, Claude
-  Sonnet 5.5 needed about two extra tool calls for each run. The study
-  found no difference for its two other stale instructions. Agents
-  recovered from the failures, but "none repaired the underlying
-  instruction file". This page cites the abstract only.
-  Source: <https://arxiv.org/abs/2611.09802> (6 November 2026).
+- Agents used obsolete paths from a stale test command and a stale
+  procedure, but not a stale code location. For the test command, Claude
+  Sonnet 5.5 averaged 7.8 vs. 5.8 tool calls in an exploratory comparison.
+  The difference was not significant after correction for multiple comparisons.
+  No agent repaired the instruction file.
+  Source: <https://arxiv.org/html/2611.09802v1> (6 November 2026).
 
 Practical result:
 
