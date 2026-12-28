@@ -391,6 +391,11 @@ python3 "$AGENTS_MD_CHECK" --self-test
 python3 "$AGENTS_MD_CHECK" "$AGENTS_MD_PATH"
 ```
 
+The checker does not test a Markdown link target. For each decision record
+that step 8 wrote, confirm that the file exists and that the link in
+`AGENTS.md` resolves to it. If the record is missing, report that, and put
+the removed detail in the report.
+
 ---
 
 ## Rules
