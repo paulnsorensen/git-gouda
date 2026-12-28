@@ -1,0 +1,5 @@
+# Recipes.
+test:
+    go test ./...
+
+ci: test

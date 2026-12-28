@@ -2,7 +2,8 @@
 
 Which agent harness reads which instruction file, in what precedence, under
 what size cap. Every row cites a fetched primary source. The nested-file
-rows were checked on 2026-10-13.
+rows were checked on 2026-10-13. The Claude Code, opencode, Copilot code
+review, and file-location rows were checked on 2026-12-28.
 
 ## Nested files at a glance
 
@@ -49,6 +50,11 @@ The nearer file wins only on conflict.
   Source: <https://developers.openai.com/codex/guides/agents-md/>
 - Codex review rules belong in the `AGENTS.md` closest to the code that
   they govern. Source: <https://developers.openai.com/codex/guides/agents-md/>
+- Codex does not load `CLAUDE.md` by default. Check for an
+  `AGENTS.override.md` and inherited instructions before you conclude
+  that rules are missing. The user can also name `CLAUDE.md` in
+  `project_doc_fallback_filenames` (inference from the list, not tested).
+  Source: <https://developers.openai.com/codex/guides/agents-md/>
 
 ## Claude Code
 
@@ -56,19 +62,49 @@ The nearer file wins only on conflict.
   on demand, when Claude reads, writes, or edits a file there. Loaded files
   are "concatenated into context rather than overriding each other".
   Source: <https://code.claude.com/docs/en/memory>
-- Claude Code reads `AGENTS.md` directly only when no `CLAUDE.md`,
-  `.claude/CLAUDE.md`, or `CLAUDE.local.md` exists in the working directory
-  or above it. `~/.claude/CLAUDE.md`, managed policy files, and
-  `.claude/rules/` do not count. Direct reading needs Claude Code v2.1.277
-  or later. The `claude-md-and-agents-md` setting loads both files. A
-  `CLAUDE.md` that contains `@AGENTS.md` also loads both.
+- By default, Claude Code reads `AGENTS.md` directly only when no
+  `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` exists in the
+  working directory or above it. When one exists, Claude Code reads the
+  `CLAUDE.md` files only. `~/.claude/CLAUDE.md`, the managed `CLAUDE.md` of
+  an organization, and `.claude/rules/` files do not count, and they load
+  together with `AGENTS.md`. Direct reading needs Claude Code v2.1.277 or
+  later. Before v2.1.281, some sessions read `CLAUDE.md` files only, such
+  as sessions on Amazon Bedrock or with telemetry disabled.
   Source: <https://code.claude.com/docs/en/memory>
-- A nested `AGENTS.md` loads when Claude opens a file in that directory
-  with the Read tool, and only when that directory has no `CLAUDE.md` file
-  of its own. Source: <https://code.claude.com/docs/en/memory>
+- `CLAUDE.local.md` counts. "Because `CLAUDE.local.md` counts, adding one to
+  keep your own uncommitted instructions in a project that relies on
+  `AGENTS.md` stops Claude from reading `AGENTS.md` for you." A personal file
+  that is not committed can hide the committed `AGENTS.md` in one checkout.
+  Source: <https://code.claude.com/docs/en/memory>
+- Two things load both files. The first is a `CLAUDE.md` that imports the
+  file with `@AGENTS.md`, or that is a symlink to it. The second is the
+  Project instructions setting `claude-md-and-agents-md`, which loads the
+  `CLAUDE.md` files of each directory first and its `AGENTS.md` after them.
+  Claude Code reads that setting from user settings, a `--settings` file,
+  or managed settings. It ignores the setting in project and local settings
+  files, so a repository cannot commit it.
+  Source: <https://code.claude.com/docs/en/memory>
+- An import uses the `@path/to/import` syntax. Escape spaces with a backslash.
+  A Markdown link to `AGENTS.md` is not an import (inference from the syntax,
+  not tested). Import parsing skips code spans and fenced code blocks.
+  Imports nest to a maximum of four hops. Claude Code requires user
+  approval for imports outside the project.
+  Source: <https://code.claude.com/docs/en/memory>
+- When no file counts, Claude Code reads every `AGENTS.md` and
+  `.claude/AGENTS.md` in the working directory and above it at session
+  start. It reads the `AGENTS.md` of a subdirectory when Claude opens a file
+  there with the Read tool, and only when that subdirectory has none of the
+  three `CLAUDE.md` files of its own.
+  Source: <https://code.claude.com/docs/en/memory>
+- Claude Code does not read `AGENTS.local.md`, `AGENTS.override.md`, or
+  anything under a `.agents/` directory as instructions. Codex prefers
+  `AGENTS.override.md` to `AGENTS.md`, so the two harnesses can read
+  different files in one directory.
+  Source: <https://code.claude.com/docs/en/memory>
 - Size: target under 200 lines per `CLAUDE.md`, because "longer files
-  consume more context and reduce adherence". `@path` imports do not reduce
-  context cost: imported files also load at launch, up to four hops deep.
+  consume more context and reduce adherence". Imports "don't reduce its
+  context cost, because imported files load together with the CLAUDE.md
+  that imports them".
   Source: <https://code.claude.com/docs/en/memory>
 - Alternatives: a path-scoped rule in `.claude/rules/` loads when Claude
   reads or edits a matching file. `claudeMdExcludes` skips ancestor files
@@ -97,6 +133,19 @@ The nearer file wins only on conflict.
 - `@file.md` imports nest up to five levels by default.
   Source: <https://github.com/google-gemini/gemini-cli/blob/main/docs/reference/memport.md>
 
+## opencode
+
+- opencode loads the global `~/.config/opencode/AGENTS.md`, then every
+  `AGENTS.md` from the workspace directory upward. "In any directory without
+  an `AGENTS.md`, OpenCode reads `CLAUDE.md` instead." The `AGENTS.md` of a
+  directory always wins over its `CLAUDE.md`. The environment variable
+  `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1` skips every `CLAUDE.md`.
+  Source: <https://github.com/anomalyco/opencode/blob/dev/services/site/src/docs/content/instructions.mdx>
+- Early V2 releases read only `AGENTS.md`. An issue reported this for
+  version 2.0.22, and the fallback returned on the `dev` branch on
+  2026-11-17. Check the installed version before you rely on the fallback.
+  Source: <https://github.com/anomalyco/opencode/issues/53402>
+
 ## GitHub Copilot
 
 - Copilot coding agent added `AGENTS.md` support August 28, 2025.
@@ -115,9 +164,42 @@ The nearer file wins only on conflict.
   default. VS Code says that instruction sources are additive and that no
   file order or precedence rule is safe to rely on.
   Source: <https://code.visualstudio.com/docs/agent-customization/custom-instructions>
+- Copilot code review reads custom instructions "from the head branch of the
+  pull request instead of the base branch" since 2026-07-17. The changelog
+  names `copilot-instructions.md`, `*.instructions.md`, agent skills, and
+  `AGENTS.md`. The same changelog adds `REVIEW.md`, `GEMINI.md`, and
+  `CLAUDE.md` as files that Copilot code review reads. A pull request can
+  therefore change the rules of its own review (inference), so an edit to
+  an instruction file in a pull request needs a human review.
+  Source: <https://github.blog/changelog/2026-07-17-copilot-code-review-customization-and-configurability-improvements>
 - Full Copilot-specific detail (path-scoped `applyTo` rules, code-review
   toggles, `excludeAgent`) lives in the sibling
   `github-copilot-repo-instructions` skill, not here.
+
+## A repository with CLAUDE.md and no AGENTS.md
+
+| Harness | Reads the `CLAUDE.md`? |
+|---|---|
+| Claude Code | yes |
+| Codex | no, unless `project_doc_fallback_filenames` names it |
+| opencode | yes, as a fallback; early V2 releases did not |
+| Copilot | yes |
+
+Each row follows from the sources in the harness sections above. Report the
+missing `AGENTS.md` as a finding. Codex does not load `CLAUDE.md` by default,
+but it can still load an override or inherited instructions.
+
+## Where the file lives
+
+- Keep `AGENTS.md` in each repository. GitHub default community health
+  files in an account-level `.github` repository "are not included in their
+  clones, packages, or downloads", and `AGENTS.md` is not in the list of
+  supported default files. An agent in a checkout therefore does not see a
+  file that exists only there (inference).
+  Source: <https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file>
+- `SECURITY.md`, `CONTRIBUTING.md`, and `CODE_OF_CONDUCT.md` can come from
+  the account-level repository. That work belongs to the `oss-hygiene`
+  skill, not to this one.
 
 ## Governance
 
@@ -138,3 +220,9 @@ The nearer file wins only on conflict.
 The check script (`../scripts/agents_md_check.py`) enforces the Codex 32
 KiB figure as a hard fail and the ~200-line figure as a soft warning, since
 that is the only harness-documented number with an enforceable exit code.
+It also fails when a project Claude file exists and the script cannot verify
+delivery of `AGENTS.md`. If only a `CLAUDE.local.md` exists and the script
+cannot verify delivery, it warns instead. The Claude delivery check does not
+inspect user settings. It warns about external paths it encounters or files it
+tries but cannot read. For Claude delivery checks, the script never reads
+files outside the checkout.

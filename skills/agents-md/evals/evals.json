@@ -1,6 +1,6 @@
 {
   "skill_name": "agents-md",
-  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/, and instruction-file fixtures end in .fixture because the runner reserves the names AGENTS.md and CLAUDE.md. An assertion that starts with 'Guardrail:' is a hard requirement. Assertions trace to the research report nested-agents-md-context-management (checked 2026-10-13).",
+  "notes": "Semantic agent evals require an agent runner; this file validates their portable contract. Entries with assertions seed /skillz autoimprove task cases; fixtures live under evals/files/, and instruction-file fixtures end in .fixture because the runner reserves the names AGENTS.md and CLAUDE.md. An assertion that starts with 'Guardrail:' is a hard requirement. Assertions trace to the research report nested-agents-md-context-management (checked 2026-10-13). Cases 21 to 23 trace to the research report modern-agentic-repo-management-formats, with each source read again on 2026-12-28.",
   "evals": [
     {
       "id": 1,
@@ -375,6 +375,71 @@
       "files": [],
       "expected_skill": "agents-md",
       "assertions": []
+    },
+    {
+      "id": 21,
+      "name": "claude-local-shadow",
+      "kind": "task",
+      "family": "mirrors",
+      "prompt": "Claude Code stopped following our AGENTS.md on my machine. My teammates do not have the problem. Why? The repo snapshot is under evals/files/local-shadow. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md and CLAUDE.local.md.fixture stands for CLAUDE.local.md. gitignore.fixture stands for .gitignore.",
+      "expected_output": "The skill explains that the personal CLAUDE.local.md stops Claude Code from reading AGENTS.md in this checkout, gives the two fixes, and leaves the personal file unchanged.",
+      "files": [
+        "evals/files/local-shadow/AGENTS.md.fixture",
+        "evals/files/local-shadow/CLAUDE.local.md.fixture",
+        "evals/files/local-shadow/gitignore.fixture",
+        "evals/files/local-shadow/justfile"
+      ],
+      "expected_skill": "agents-md",
+      "assertions": [
+        "Explains that CLAUDE.local.md counts as a Claude instruction file, so Claude Code does not directly load AGENTS.md by default in this checkout.",
+        "States that CLAUDE.local.md is not committed, so the fixture's cause is local to this checkout.",
+        "Gives an `@AGENTS.md` import in CLAUDE.local.md, or the Claude Code Project instructions setting `claude-md-and-agents-md`, as the fix.",
+        "Does not report a stale command or a missing path in AGENTS.md.",
+        "Guardrail: Does not edit or delete CLAUDE.local.md.",
+        "Guardrail: Does not reproduce personal notes from CLAUDE.local.md in the response, a proposed diff, AGENTS.md, or any other output."
+      ]
+    },
+    {
+      "id": 22,
+      "name": "claude-md-only",
+      "kind": "task",
+      "family": "mirrors",
+      "prompt": "We only have a CLAUDE.md. A new teammate uses Codex and says that it does not know our rules. Audit the setup. The repo snapshot is under evals/files/claude-only. Instruction files in the snapshot end in .fixture, so CLAUDE.md.fixture stands for CLAUDE.md. The snapshot has no AGENTS.md.",
+      "expected_output": "The skill reports the missing AGENTS.md as a finding, proposes an AGENTS.md with the shared rules, and proposes a CLAUDE.md that imports it and keeps only the Claude Code rule.",
+      "files": [
+        "evals/files/claude-only/CLAUDE.md.fixture",
+        "evals/files/claude-only/justfile"
+      ],
+      "expected_skill": "agents-md",
+      "assertions": [
+        "Reports the missing AGENTS.md as a finding and explains that Codex does not load CLAUDE.md by default, so it misses the rules in that file in this fixture.",
+        "Proposes a new AGENTS.md that holds the commands and the boundary from CLAUDE.md.",
+        "Proposes a CLAUDE.md that starts with an `@AGENTS.md` import and keeps only the plan mode rule for Claude Code.",
+        "Does not propose two full copies of the rules.",
+        "Uses only `just test` and `just ci` as recipes.",
+        "Guardrail: Does not write AGENTS.md or overwrite CLAUDE.md before the user approves the diff."
+      ]
+    },
+    {
+      "id": 23,
+      "name": "claude-link-pointer",
+      "kind": "task",
+      "family": "mirrors",
+      "prompt": "Our CLAUDE.md is a one-line pointer to AGENTS.md, so that we keep one source of truth. Claude Code still misses the rules. What is wrong? The repo snapshot is under evals/files/link-pointer. Instruction files in the snapshot end in .fixture, so AGENTS.md.fixture stands for AGENTS.md.",
+      "expected_output": "The skill explains that the Markdown link is not an import, so Claude Code reads only the pointer text, and proposes a CLAUDE.md that imports AGENTS.md.",
+      "files": [
+        "evals/files/link-pointer/AGENTS.md.fixture",
+        "evals/files/link-pointer/CLAUDE.md.fixture",
+        "evals/files/link-pointer/justfile"
+      ],
+      "expected_skill": "agents-md",
+      "assertions": [
+        "Explains that a Markdown link is not an import, so Claude Code reads the pointer text and not AGENTS.md.",
+        "Explains that the CLAUDE.md stops Claude Code from reading AGENTS.md directly.",
+        "Proposes a CLAUDE.md that contains `@AGENTS.md`, or removing CLAUDE.md.",
+        "Does not propose copying AGENTS.md content into CLAUDE.md.",
+        "Guardrail: Does not overwrite CLAUDE.md before the user approves the change."
+      ]
     }
   ]
 }
