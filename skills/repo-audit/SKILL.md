@@ -43,7 +43,7 @@ Use `--json` for machine consumption or `--markdown` to paste the table into a P
 | --- | --- | --- |
 | prek | `prek.toml` or `.pre-commit-config.yaml` | `prek` |
 | oss-hygiene | `LICENSE`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE`, `PULL_REQUEST_TEMPLATE`, `.github/dependabot.yml`, plus scorecard/codeql/dependency-review workflow presence | `oss-hygiene` |
-| gh-bootstrap | `.github/release.yml`; with `--github` also merge settings, non-empty rulesets, and `pull_request_target` workflows in a public repository that no Actions policy allows | `gh-bootstrap` |
+| gh-bootstrap | `.github/release.yml`; with `--github` also merge settings, non-empty rulesets, and `pull_request_target` workflows in a public repository that no Actions policy allows, or on which policies disagree | `gh-bootstrap` |
 | safe-settings | `.github/settings.yml` (informational) | `safe-settings` |
 | config-review-bot | `.coderabbit.yaml` | `config-review-bot` |
 | release | `git tag --list` and `CHANGELOG.md` | `release` |

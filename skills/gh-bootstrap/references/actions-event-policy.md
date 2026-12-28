@@ -17,10 +17,20 @@ Run these read-only commands from an up-to-date checkout of the default branch. 
 ```bash
 gh repo view "$REPO" --json visibility --jq '.visibility'
 grep -rlE --include='*.yml' --include='*.yaml' '^[^#]*pull_request_target' .github/workflows
-gh api --paginate "repos/$REPO/actions/policies?per_page=100" --jq '.policies[].id' |
-  while read -r id; do gh api "repos/$REPO/actions/policies/$id"; done
 gh run list -R "$REPO" --event pull_request_target --limit 20 \
   --json databaseId,workflowName,conclusion,createdAt,url
+```
+
+Then read the policies. This block stops at the first failed read:
+
+```bash
+ids="$(gh api --paginate "repos/$REPO/actions/policies?per_page=100" --jq '.policies[].id')" ||
+  { echo "policy state unknown: cannot read the list" >&2; exit 1; }
+while read -r id; do
+  [ -n "$id" ] || continue
+  gh api "repos/$REPO/actions/policies/$id" ||
+    { echo "policy state unknown: cannot read policy $id" >&2; exit 1; }
+done <<< "$ids"
 ```
 
 - Stop here if the visibility is not `PUBLIC`, or if no file has the trigger. No policy is necessary.
@@ -35,11 +45,17 @@ gh run list -R "$REPO" --event pull_request_target --limit 20 \
 Check each file before you propose to allow it. Also read each local composite action and reusable workflow that it calls.
 
 1. **Is `pull_request` sufficient?** Prefer it when the workflow needs no secrets and no write token for pull requests from forks.[^secure] Propose that trigger change and no policy.
-2. **Does it get pull request code?** Look for `actions/checkout` with a `ref:` or `repository:` from the pull request, `refs/pull/`, `git fetch`, `gh pr checkout`, and a downloaded artifact from a pull request run. Do not allow a file that builds, tests, or runs such code.[^secure]
+2. **Does it get pull request code?** Look for `actions/checkout` with a `ref:` or `repository:` from the pull request, `refs/pull/`, `git fetch`, `gh pr checkout`, and a downloaded artifact from a pull request run. Do not allow such a file. GitHub accepts a checkout that is only read as data,[^secure] but this skill cannot prove that no later step runs the code.
 3. **Does it put untrusted text into a script?** Look for `${{ github.event.* }}` and `${{ github.head_ref }}` inside `run:` and inside `script:`. A title, a body, or a branch name can contain a command. The text must go through `env:` first.
 4. **Are the permissions minimal?** The workflow must set `permissions:` to only what it uses.
 
-If a file fails check 2 or 3, report the line and leave the file blocked. The default block then protects the repository. Do not allow the file on the promise of a later fix.
+| Failed check | Result |
+|---|---|
+| 1 | Propose the change to `pull_request`. No policy |
+| 2 or 3 | Report the line and do not allow the file. Recommend that the user removes the trigger or corrects the file |
+| 4 | Propose the smaller `permissions:` block first. Allow the file after that change is on the default branch |
+
+Do not allow a file on the promise of a later fix. Do not tell the user that the default block protects a file that you left out: see [What the docs do not say](#what-the-docs-do-not-say).
 
 ## 3. Render the policy
 
@@ -48,6 +64,7 @@ Name each file that passed. Never use `~ALL`, an empty `include` list, a glob, o
 `allowed_events` is an allowlist that applies to every workflow that the policy matches.[^labeler] List all events from the `on:` block of the file, not only `pull_request_target`. Use one policy for files with the same events, and a separate policy for a file with different events.
 
 ```bash
+WORK="$(mktemp -d)" # Keep this path for step 4.
 FILES='[".github/workflows/pr-auto-label.yml"]'
 EVENTS='["pull_request_target"]'
 jq -n --argjson files "$FILES" --argjson events "$EVENTS" '{
@@ -55,7 +72,7 @@ jq -n --argjson files "$FILES" --argjson events "$EVENTS" '{
   enforcement: "active",
   conditions: {workflow_path: {include: $files, exclude: []}},
   rules: [{type: "restrict_action_events", parameters: {allowed_events: $events}}]
-}' > "$TMPDIR/event-policy.json"
+}' > "$WORK/new-policy.json"
 ```
 
 Use `active` or `disabled` for `enforcement`. The value `evaluate` needs GitHub Enterprise.[^rest]
@@ -66,30 +83,40 @@ This payload shape passed a live check on 2026-12-28: the `POST` returned succes
 
 Show the user the payload, the files that it allows, and the result of each safety check. Wait for explicit confirmation. A request to "just fix it" is not a confirmation of the payload.
 
-Decide from the full policies that you read by id in step 1, not from the list.
+Decide from the full policies that you read by id in step 1, not from the list. Look only at policies with a `restrict_action_events` rule that targets the file. A target is broad if `include` is `~ALL`, empty, or a glob, or if `workflow_path` is missing. Use the first row that matches:
 
 | Existing policies | Action |
 |---|---|
-| No active policy has a `restrict_action_events` rule that targets the file | `POST` a new policy |
-| A repository policy already allows the event for the file | No change. Look for a different cause |
-| A repository policy targets the file but does not allow the event | Show a diff for that policy and ask before a `PUT` |
-| An organization or enterprise policy targets the file | Do not try to work around it. Send the user to the owner of that policy |
+| An active organization or enterprise policy omits the event | Do not try to work around it. Send the user to the owner of that policy |
+| An active repository policy with a broad target omits the event | Do not add the event to it, because that also allows unchecked files. Report the policy. The user can exclude the file from it and then add a policy that names the file |
+| An active repository policy names the file but omits the event | If all its files passed step 2, show a diff and ask before a `PUT`. Otherwise, report the files that failed and let the user decide |
+| Every active policy that targets the file allows the event | No change. Look for a different cause. If the target is broad, also report each unsafe file that it allows |
+| Only a `disabled` or `evaluate` policy targets the file | Report it. Ask whether to activate it or to create a new policy |
+| No policy targets the file | `POST` a new policy after confirmation |
 
-Create:
+Create, only after the user confirms the payload:
 
 ```bash
-gh api -X POST "repos/$REPO/actions/policies" --input "$TMPDIR/event-policy.json"
+POLICY_ID="$(gh api -X POST "repos/$REPO/actions/policies" --input "$WORK/new-policy.json" --jq '.id')"
 ```
 
-Update, only after the user confirms the diff. The docs do not say if a `PUT` keeps an omitted `rules` field. Read the policy, change only the necessary values, and send every field back:
+Update: the docs do not say if a `PUT` keeps an omitted `rules` field. Read the policy, change only the necessary values, and send every field back. First, set `POLICY_ID` to the id of the existing policy and prepare the diff:
 
 ```bash
 gh api "repos/$REPO/actions/policies/$POLICY_ID" \
-  | jq '{name, enforcement, conditions, rules} | with_entries(select(.value != null))' \
-  > "$TMPDIR/existing-policy.json"
-# Edit a copy of that file as $TMPDIR/event-policy.json, then show the diff.
-diff "$TMPDIR/existing-policy.json" "$TMPDIR/event-policy.json"
-gh api -X PUT "repos/$REPO/actions/policies/$POLICY_ID" --input "$TMPDIR/event-policy.json"
+  --jq '{name, enforcement, conditions, rules} | with_entries(select(.value != null))' \
+  > "$WORK/existing-policy.json"
+# This example adds the event to the current list. It changes nothing else.
+jq '(.rules[] | select(.type == "restrict_action_events") | .parameters.allowed_events)
+    |= (. + ["pull_request_target"] | unique)' \
+  "$WORK/existing-policy.json" > "$WORK/updated-policy.json"
+diff <(jq -S . "$WORK/existing-policy.json") <(jq -S . "$WORK/updated-policy.json")
+```
+
+Show the diff and stop. Only after the user confirms it, apply it:
+
+```bash
+gh api -X PUT "repos/$REPO/actions/policies/$POLICY_ID" --input "$WORK/updated-policy.json"
 ```
 
 Never delete or disable an existing policy without a separate confirmation. The same settings are in the web interface under Settings > Actions > Policies.[^howto]
@@ -99,14 +126,15 @@ Never delete or disable an existing policy without a separate confirmation. The 
 A success response from the API shows only that the policy exists. Read it back, then wait for a new event that the workflow listens to, such as the next pull request. Do not open a test pull request without the user's approval.
 
 ```bash
-gh api "repos/$REPO/actions/policies/$POLICY_ID"
-gh run list -R "$REPO" --workflow pr-auto-label.yml --event pull_request_target --limit 1 \
-  --json databaseId,conclusion,createdAt
-gh run view "$RUN_ID" -R "$REPO" --json conclusion,jobs
+gh api "repos/$REPO/actions/policies/${POLICY_ID:?set the policy id}"
+RUN_ID="$(gh run list -R "$REPO" --workflow pr-auto-label.yml --event pull_request_target \
+  --limit 1 --json databaseId --jq '.[0].databaseId')"
+gh run view "$RUN_ID" -R "$REPO" --json createdAt,conclusion,jobs
 ```
 
 - The run must be newer than the policy, have at least one job, and not end as `startup_failure`.
 - If the file has other events, check one run of each. Also check that a workflow that the policy does not name still runs.
+- If you left out an unsafe file, check its next `pull_request_target` run too. If that run has jobs, the file is not blocked: tell the user immediately.
 - Until such a run exists, report "policy created, not verified".
 
 ## What the docs do not say

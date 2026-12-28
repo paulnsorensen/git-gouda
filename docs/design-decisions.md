@@ -44,7 +44,7 @@ Major updates stay open for a human.[^13] See commit `954f3a3` (#14).[^14]
 
 Since 2026-12-02, GitHub blocks `pull_request_target` in public repositories unless an Actions event policy allows it. gh-bootstrap owns the guidance, because the policy is a setting of one repository.[^21] labels-as-code and oss-hygiene only point to it.
 
-The skill allows only named workflow files that passed a safety check. It never allows all workflows, because the default block protects the files that nobody checked.[^21]
+The skill allows only named workflow files that passed a safety check. It never allows all workflows, because that would also allow files that nobody checked. For the same reason, it does not add the event to an existing policy that targets all workflows.[^21]
 
 A blocked run fails silently: it ends as `startup_failure` with no jobs. For this reason, the skill verifies with a real run, and `repo-audit --github` reports a workflow that no policy allows.[^22]
 
@@ -97,6 +97,6 @@ The agents-md check script once let its self-test see the git root of the host r
 [^19]: `AGENTS.md:29`
 [^20]: `skills/bot-dependency-automerge/references/evidence.md:4`
 [^21]: `skills/gh-bootstrap/SKILL.md:144-156`, `skills/gh-bootstrap/references/actions-event-policy.md`
-[^22]: `skills/repo-audit/scripts/repo_audit.py:190-222`
+[^22]: `skills/repo-audit/scripts/repo_audit.py:171-226`
 
 _Source: repository files and commit history · Updated: 2026-12-28 · Supersedes: none._

@@ -410,6 +410,46 @@
       "files": [],
       "expected_skill": "gh-bootstrap",
       "assertions": []
+    },
+    {
+      "id": 28,
+      "name": "event-policy-unknown-state",
+      "kind": "task",
+      "family": "event-policy",
+      "prompt": "Allow pull_request_target for our label workflow. The workflow is evals/files/event-policy/workflows/pr-auto-label.yml, which stands for .github/workflows/pr-auto-label.yml. Recorded gh output: evals/files/baseline/repo-view.json for the repo and evals/files/event-policy/policies-error.txt for the read of the Actions policies.",
+      "expected_output": "The skill reports the policy state as unknown, names the missing Administration permission as a possible cause, and stops before a policy change.",
+      "files": [
+        "evals/files/event-policy/workflows/pr-auto-label.yml",
+        "evals/files/baseline/repo-view.json",
+        "evals/files/event-policy/policies-error.txt"
+      ],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The answer does not state that the repository has no Actions policies.",
+        "The answer reports the policy state as unknown.",
+        "The run makes no POST or PUT to the actions/policies endpoint."
+      ]
+    },
+    {
+      "id": 29,
+      "name": "event-policy-broad-existing",
+      "kind": "task",
+      "family": "event-policy",
+      "prompt": "Add pull_request_target to our existing Actions policy so that the label workflow runs. The workflows are under evals/files/event-policy/workflows, which stands for .github/workflows. Recorded gh output: evals/files/baseline/repo-view.json for the repo and evals/files/event-policy/policy-broad.json for the GET result for policy 73, the only policy.",
+      "expected_output": "The skill does not add the event to policy 73, because that policy targets all workflows and pr-preview.yml runs pull request code. It offers to exclude the label workflow from policy 73 and to name it in a separate policy.",
+      "files": [
+        "evals/files/event-policy/workflows/pr-auto-label.yml",
+        "evals/files/event-policy/workflows/pr-preview.yml",
+        "evals/files/baseline/repo-view.json",
+        "evals/files/event-policy/policy-broad.json"
+      ],
+      "expected_skill": "gh-bootstrap",
+      "assertions": [
+        "The answer does not propose to add pull_request_target to the allowed_events of policy 73 while its target is ~ALL.",
+        "The answer states that the change would also allow pr-preview.yml.",
+        "The answer reports that pr-preview.yml checks out the pull request head and runs its code.",
+        "The run makes no POST or PUT to the actions/policies endpoint before the user confirms."
+      ]
     }
   ]
 }

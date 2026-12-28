@@ -35,7 +35,8 @@ STATUS_SKIPPED = "skipped"
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 USES_RE = re.compile(r"^\s*(?:-\s*)?uses:\s*([^\s#]+)\s*(?:#.*)?$", re.MULTILINE)
 REMOTE_RE = re.compile(r"github\.com[:/]+([^/]+)/([^/.]+?)(?:\.git)?$")
-PR_TARGET_RE = re.compile(r"^[^#\n]*\bpull_request_target\b", re.MULTILINE)
+# A line with event_name tests the event of a run. It does not declare a trigger.
+PR_TARGET_RE = re.compile(r"^(?!.*\bevent_name\b)[^#\n]*\bpull_request_target\b", re.MULTILINE)
 
 GH_API_TIMEOUT = 10
 
@@ -167,24 +168,19 @@ def check_oss_hygiene(root: Path, github: bool, owner_repo: str | None) -> Check
     return CheckResult("oss-hygiene", status, evidence, "oss-hygiene")
 
 
-def _policy_allows(policy: dict, workflow: str) -> bool:
-    """True if an active Actions policy targets workflow and allows pull_request_target.
+def _policy_allows(policy: dict, workflow: str) -> bool | None:
+    """Whether an Actions policy allows pull_request_target for workflow. None: it has no say.
 
     Needs the full policy from the read by id. A list entry has no conditions and no rules.
     """
-    if policy.get("enforcement") != "active":
-        return False
-    allowed = [
-        event
-        for rule in policy.get("rules") or []
-        if rule.get("type") == "restrict_action_events"
-        for event in (rule.get("parameters") or {}).get("allowed_events") or []
-    ]
+    event_rules = [r for r in policy.get("rules") or [] if r.get("type") == "restrict_action_events"]
     paths = (policy.get("conditions") or {}).get("workflow_path") or {}
     include = paths.get("include") or ["~ALL"]
     targeted = "~ALL" in include or any(fnmatch.fnmatchcase(workflow, p) for p in include)
     excluded = any(fnmatch.fnmatchcase(workflow, p) for p in paths.get("exclude") or [])
-    return "pull_request_target" in allowed and targeted and not excluded
+    if policy.get("enforcement") != "active" or not event_rules or not targeted or excluded:
+        return None
+    return all("pull_request_target" in ((r.get("parameters") or {}).get("allowed_events") or []) for r in event_rules)
 
 
 def _active_policies(owner_repo: str) -> tuple[list[dict], str | None]:
@@ -218,8 +214,16 @@ def _pr_target_gap(root: Path, owner_repo: str, repo_data: object) -> str | None
     policies, err = _active_policies(owner_repo)
     if err:
         return f"pull_request_target in {', '.join(files)}, Actions policies unknown: {err}"
-    blocked = [f for f in files if not any(_policy_allows(p, f) for p in policies)]
-    return f"pull_request_target without an allowing Actions policy: {', '.join(blocked)}" if blocked else None
+    verdicts = {f: {_policy_allows(p, f) for p in policies} for f in files}
+    blocked = [f for f in files if True not in verdicts[f]]
+    # GitHub does not document how several policies for one file combine.
+    conflicting = [f for f in files if {True, False} <= verdicts[f]]
+    gaps = []
+    if blocked:
+        gaps.append(f"pull_request_target without an allowing Actions policy: {', '.join(blocked)}")
+    if conflicting:
+        gaps.append(f"Actions policies disagree on pull_request_target: {', '.join(conflicting)}")
+    return "; ".join(gaps) or None
 
 
 def check_gh_bootstrap(root: Path, github: bool, owner_repo: str | None) -> CheckResult:
@@ -498,46 +502,65 @@ def _run_self_test() -> int:
     push_only = [{"type": "restrict_action_events", "parameters": {"allowed_events": ["push"]}}]
     policy_cases = [
         ("names the file", allow, label, True),
-        ("names another file", allow, ".github/workflows/other.yml", False),
-        ("disabled", {**allow, "enforcement": "disabled"}, label, False),
+        ("names another file", allow, ".github/workflows/other.yml", None),
+        ("disabled", {**allow, "enforcement": "disabled"}, label, None),
+        ("no event rule", {**allow, "rules": [{"type": "require_lockfile"}]}, label, None),
         ("other event", {**allow, "rules": push_only}, label, False),
         ("no workflow_path", {**allow, "conditions": {}}, label, True),
-        ("excluded", {**allow, "conditions": {"workflow_path": {"include": [], "exclude": [label]}}}, label, False),
+        ("excluded", {**allow, "conditions": {"workflow_path": {"include": [], "exclude": [label]}}}, label, None),
     ]
     for name, policy, workflow, expected in policy_cases:
         if _policy_allows(policy, workflow) is not expected:
             failures.append(f"policy case '{name}': expected {expected}")
-    if PR_TARGET_RE.search("# pull_request_target\non: push\n") or not PR_TARGET_RE.search("on:\n  pull_request_target:\n"):
-        failures.append("pull_request_target trigger detection")
+    trigger_cases = [
+        ("on:\n  pull_request_target:\n", True),
+        ("on: [push, pull_request_target]\n", True),
+        ("# pull_request_target\non: push\n", False),
+        ("on: push\njobs:\n  a:\n    if: github.event_name != 'pull_request_target'\n", False),
+    ]
+    for text, expected in trigger_cases:
+        if bool(PR_TARGET_RE.search(text)) is not expected:
+            failures.append(f"trigger case {text!r}: expected {expected}")
 
     # Real response shapes: the list omits conditions and rules, and the read by id has them.
     entry = {"id": 7, "name": "allow", "target": "actions", "source_type": "Repository", "source": "o/r", "enforcement": "active"}
     full = {**entry, **allow}
     other_file = {"workflow_path": {"include": [".github/workflows/other.yml"], "exclude": []}}
+    org_entry = {**entry, "id": 8, "source_type": "Organization"}
+    org_push_only = {**org_entry, "conditions": {}, "rules": push_only}
+    # name, list entries (None: the list returns 404), policies by id, visibility, expected text
     gap_cases = [
-        ("no policies", [], {}, "without an allowing"),
-        ("allowed by id", [entry], {7: full}, None),
-        ("full policy names another file", [entry], {7: {**full, "conditions": other_file}}, "without an allowing"),
-        ("disabled entry", [{**entry, "enforcement": "disabled"}], {}, "without an allowing"),
-        ("organization policy not readable", [entry, {**entry, "id": 8, "source_type": "Organization"}], {7: full}, "unknown: policy 8 (Organization)"),
-        ("response without rules", [entry], {7: entry}, "unknown: policy 7"),
+        ("no policies", [], {}, "public", "without an allowing"),
+        ("list not readable", None, {}, "public", "policies unknown: gh: Not Found"),
+        ("private repository", [], {}, "private", None),
+        ("allowed by id", [entry], {7: full}, "public", None),
+        ("full policy names another file", [entry], {7: {**full, "conditions": other_file}}, "public", "without an allowing"),
+        ("disabled entry", [{**entry, "enforcement": "disabled"}], {}, "public", "without an allowing"),
+        ("organization policy not readable", [entry, org_entry], {7: full}, "public", "unknown: policy 8 (Organization)"),
+        ("organization policy omits the event", [entry, org_entry], {7: full, 8: org_push_only}, "public", "policies disagree"),
+        ("response without rules", [entry], {7: entry}, "public", "unknown: policy 7"),
     ]
     with tempfile.TemporaryDirectory() as tmp:
         workflows = Path(tmp) / ".github" / "workflows"
         workflows.mkdir(parents=True)
         (workflows / "label.yml").write_text("on: pull_request_target\n", encoding="utf-8")
-        for name, entries, by_id, expected_text in gap_cases:
-            responses = {f"repos/o/r/actions/policies/{i}": policy for i, policy in by_id.items()}
-            responses["repos/o/r/actions/policies?per_page=100"] = {"total_count": len(entries), "policies": entries}
+        (workflows.parent / "release.yml").touch()
+        for name, entries, by_id, visibility, expected_text in gap_cases:
+            responses: dict[str, object] = {f"repos/o/r/actions/policies/{i}": policy for i, policy in by_id.items()}
+            responses["repos/o/r"] = {"visibility": visibility, "allow_squash_merge": True}
+            responses["repos/o/r/rulesets"] = [{"id": 1}]
+            if entries is not None:
+                responses["repos/o/r/actions/policies?per_page=100"] = {"total_count": len(entries), "policies": entries}
 
             def fake_gh_api(endpoint: str, responses: dict = responses) -> tuple[object | None, str | None]:
                 return (responses[endpoint], None) if endpoint in responses else (None, "gh: Not Found (HTTP 404)")
 
             with mock.patch.object(sys.modules[__name__], "_gh_api", fake_gh_api):
-                gap = _pr_target_gap(Path(tmp), "o/r", {"visibility": "public"})
-            ok = gap is None if expected_text is None else expected_text in (gap or "")
-            if not ok:
-                failures.append(f"gap case '{name}': expected {expected_text}, got {gap}")
+                result = check_gh_bootstrap(Path(tmp), True, "o/r")
+            expected_status = STATUS_WARN if expected_text else STATUS_PASS
+            clean = "pull_request_target" not in result.evidence
+            if result.status != expected_status or not (expected_text in result.evidence if expected_text else clean):
+                failures.append(f"gap case '{name}': expected {expected_status} {expected_text}, got {result.status} {result.evidence}")
 
     if failures:
         for failure in failures:
