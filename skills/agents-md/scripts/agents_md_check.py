@@ -92,7 +92,7 @@ PATH_LIKE_RE = re.compile(r"^[.\w][\w./-]*/[\w./-]*$")
 RECIPE_LINE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*$")
 DECISION_DIR_NAMES = ("docs/adr", "docs/adrs", "docs/decisions", "doc/adr", "adr", "decisions")
 LINK_TARGET_RE = re.compile(r"\]\(\s*<?([^)\s>]+)")
-LINK_DEFINITION_RE = re.compile(r"^ {0,3}\[[^\]\n]+\]:[ \t]*<?([^\s>]+)", re.MULTILINE)
+LINK_DEFINITION_RE = re.compile(r"^ {0,3}\[[^\]\n]+\]:[ \t]*<?([^\s>]+)>?[ \t]*(?:$|[\"'(])", re.MULTILINE)
 
 
 def _find_justfile(start: Path) -> Path | None:
@@ -210,7 +210,9 @@ def _decision_records(base: Path, text: str) -> tuple[list[str], bool]:
     dirs = [name for name in DECISION_DIR_NAMES if _is_dir(base / name)]
     if not dirs:
         return dirs, False
-    spans = (match.group(0).strip("`").strip() for match in CODE_SPAN_RE.finditer(text))
+    # CODE_SPAN_RE reads multi-backtick spans, and BACKTICK_RE reads a span that a stray backtick hides from it.
+    spans = {match.group(0).strip("`").strip() for match in CODE_SPAN_RE.finditer(text)}
+    spans.update(span.strip() for span in BACKTICK_RE.findall(text))
     targets = (*(span for span in spans if "/" in span), *LINK_TARGET_RE.findall(text), *LINK_DEFINITION_RE.findall(text))
     pointers = {posixpath.normpath(target.split("#", 1)[0]) for target in targets}
     named = any(pointer == name or pointer.startswith(f"{name}/") for pointer in pointers for name in dirs)
@@ -929,6 +931,9 @@ def self_test() -> int:
             ("reference-style link", "See [records][adr].\n\n[adr]: docs/adr/", False),
             ("pointer after a double-backtick span", "Run ``x`` and then read `docs/adr/`.", False),
             ("backticked glob", "Records match `docs/adr/*.md`.", False),
+            ("pointer after a stray backtick", "- Press the ` key to open the console.\n- Records are in `docs/adr/`.", False),
+            ("link definition with a title", 'See [records][adr].\n\n[adr]: docs/adr/ "Records"', False),
+            ("prose after a bracketed label", "[note]: docs/adr is where the owner writes.", True),
             ("prefix collision", "See [old](docs/adr-old/) and [other](docs/adrs/0001.md).", True),
             ("parent traversal out", "See [guide](docs/adr/../guide.md).", True),
             ("URL", "See [records](https://example.com/docs/adr).", True),
@@ -958,7 +963,7 @@ def self_test() -> int:
         finally:
             (root / "docs").chmod(0o700)
 
-    total = 88
+    total = 91
     print(f"self-test: {total - len(failures)}/{total} passed")
     for failure in failures:
         print(f"FAIL {failure}", file=sys.stderr)

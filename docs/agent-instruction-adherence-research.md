@@ -1,6 +1,6 @@
 # Agent instruction adherence research
 
-Research that was read on 2026-12-28 supports a split by enforcement, not one better instruction file. A rule that a check can express holds when a check encodes it. A rule in prose is context that an agent can set aside. The overall confidence is `speculating`, because each measured effect comes from one preprint with a mechanical rule.
+Research that was read on 2026-12-28 supports a split by enforcement, not one better instruction file. A rule that a check can express holds when a check encodes it. A rule in prose is context that an agent can set aside. The overall confidence is `speculating`, because each measured effect comes from one preprint, and almost every measured rule is mechanical.
 
 This page is the entry point for that evidence. The agents-md skill audits instruction files such as `AGENTS.md`, and this evidence informs it (`skills/agents-md/SKILL.md`). These evidence pages record what the sources say. The decisions for the skill are on [agents-md adherence decisions](./agents-md-adherence-decisions.md).
 

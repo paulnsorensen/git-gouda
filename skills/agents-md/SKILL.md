@@ -333,7 +333,7 @@ For a rule that applies to one directory:
   import rule above still applies.
 - Give the load time of a nested file for each harness that the repository
   uses, as `references/harness-matrix.md` states it in its table and in the
-  section of each harness that the table does not list.
+  section of each harness.
 - If a harness in use does not load a nested `AGENTS.md` by default, still
   recommend the nested file with the root pointer. Say that this harness
   reads only the pointer until it loads nested files.
